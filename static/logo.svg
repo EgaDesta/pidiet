@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="PIDIet">
+	<rect width="512" height="512" rx="112" fill="#FFFBF9" />
+	<circle cx="256" cy="256" r="200" fill="#FBE9EC" />
+	<path
+		d="M256 424 C256 424 96 330 96 210 C96 158 136 120 186 120 C220 120 246 138 256 158 C266 138 292 120 326 120 C376 120 416 158 416 210 C416 330 256 424 256 424 Z"
+		fill="#E8A0A8"
+	/>
+	<path
+		d="M186 168 C160 168 140 188 140 212 C140 240 160 266 186 288"
+		fill="none"
+		stroke="#F5D9C8"
+		stroke-width="12"
+		stroke-linecap="round"
+		opacity="0.9"
+	/>
+</svg>

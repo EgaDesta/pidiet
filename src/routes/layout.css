@@ -1,0 +1,94 @@
+@import 'tailwindcss';
+
+@theme {
+	/* Palette soft rose / red lembut */
+	--color-primary: #e8a0a8;
+	--color-primary-strong: #d97b85;
+	--color-primary-soft: #fbe9ec;
+	--color-secondary: #f5d9c8;
+	--color-bg: #fffbf9;
+	--color-surface: #ffffff;
+	--color-ink: #3d3335;
+	--color-muted: #8a7e80;
+	--color-success: #a8c8a0;
+	--color-warning: #f2c68c;
+	--color-line: #f0e4e2;
+
+	/* Tipografi */
+	--font-sans: 'Inter', -apple-system, 'Segoe UI', Roboto, sans-serif;
+	--font-heading: 'Plus Jakarta Sans', 'Inter', -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+	/* Radius */
+	--radius-card: 16px;
+	--radius-btn: 12px;
+	--radius-chip: 999px;
+
+	/* Shadow lembut */
+	--shadow-soft: 0 2px 8px rgba(217, 123, 133, 0.08);
+	--shadow-lift: 0 6px 20px rgba(217, 123, 133, 0.14);
+}
+
+@layer base {
+	html {
+		-webkit-text-size-adjust: 100%;
+		text-size-adjust: 100%;
+	}
+
+	body {
+		margin: 0;
+		min-height: 100dvh;
+		background-color: var(--color-bg);
+		color: var(--color-ink);
+		font-family: var(--font-sans);
+		font-size: 16px;
+		line-height: 1.5;
+		-webkit-font-smoothing: antialiased;
+		-moz-osx-font-smoothing: grayscale;
+		-webkit-tap-highlight-color: transparent;
+		overscroll-behavior-y: none;
+	}
+
+	h1,
+	h2,
+	h3,
+	h4 {
+		font-family: var(--font-heading);
+		font-weight: 600;
+		line-height: 1.2;
+		margin: 0;
+	}
+
+	p {
+		margin: 0;
+	}
+
+	button {
+		font-family: inherit;
+	}
+
+	::selection {
+		background-color: var(--color-primary-soft);
+		color: var(--color-ink);
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--color-primary-strong);
+		outline-offset: 2px;
+	}
+}
+
+@utility pt-safe {
+	padding-top: env(safe-area-inset-top);
+}
+
+@utility pb-safe {
+	padding-bottom: env(safe-area-inset-bottom);
+}
+
+@utility no-scrollbar {
+	scrollbar-width: none;
+	-ms-overflow-style: none;
+	&::-webkit-scrollbar {
+		display: none;
+	}
+}
