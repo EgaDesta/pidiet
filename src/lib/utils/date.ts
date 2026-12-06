@@ -33,3 +33,9 @@ export function formatTanggal(key: string): string {
 export function isHariIni(key: string): boolean {
 	return key === todayKey();
 }
+
+export function formatTanggalPendek(key: string): string {
+	return new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' }).format(
+		parseTanggal(key)
+	);
+}

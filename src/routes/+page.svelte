@@ -8,27 +8,39 @@
 	import { Flame, Plus, Droplets } from '@lucide/svelte';
 	import { hitungRencana } from '../lib/engine/target';
 	import type { PlanResult } from '../lib/engine/types';
-	import { ambilExerciseHari, ambilMealHari, ambilProfil, ambilSettings } from '../lib/db/repo';
+	import {
+		ambilExerciseHari,
+		ambilMealHari,
+		ambilProfil,
+		ambilSemuaMeal,
+		ambilSettings
+	} from '../lib/db/repo';
 	import type { ExerciseLog, MealLog, Profil, Settings } from '../lib/db/schema';
 	import { hitungBudgetHarian } from '../lib/domain/budget';
 	import { totalBakar } from '../lib/domain/exercise';
 	import { totalHari } from '../lib/domain/meal';
+	import { hitungStreak } from '../lib/domain/progress';
 	import { todayKey } from '../lib/utils/date';
 
 	let profil = $state<Profil | undefined>(undefined);
 	let settings = $state<Settings | undefined>(undefined);
 	let logs = $state<MealLog[]>([]);
 	let latihan = $state<ExerciseLog[]>([]);
+	let mealDates = $state<string[]>([]);
 	let loading = $state(true);
 
 	onMount(async () => {
 		profil = await ambilProfil();
 		settings = await ambilSettings();
 		if (profil) {
-			[logs, latihan] = await Promise.all([
+			const [logHari, latihanHari, semuaMeal] = await Promise.all([
 				ambilMealHari(todayKey()),
-				ambilExerciseHari(todayKey())
+				ambilExerciseHari(todayKey()),
+				ambilSemuaMeal()
 			]);
+			logs = logHari;
+			latihan = latihanHari;
+			mealDates = semuaMeal.map((meal) => meal.tanggal);
 		}
 		loading = false;
 	});
@@ -56,7 +68,7 @@
 		plan ? hitungBudgetHarian(plan.kalori, burned, settings?.olahragaMenambahBudget ?? false) : 0
 	);
 	let sisa = $derived(budget - konsumsi);
-	const streak = 0;
+	let streak = $derived(hitungStreak(mealDates, todayKey()).current);
 </script>
 
 <div class="flex flex-col gap-4 py-4">

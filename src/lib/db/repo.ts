@@ -1,5 +1,14 @@
 import { getDb } from './db';
-import type { ExerciseLog, MealLog, Profil, Settings, WaktuMakan } from './schema';
+import type {
+	BbLog,
+	ExerciseLog,
+	FotoLog,
+	MealLog,
+	Profil,
+	Settings,
+	UkurLog,
+	WaktuMakan
+} from './schema';
 
 export async function ambilProfil(): Promise<Profil | undefined> {
 	const db = await getDb();
@@ -89,4 +98,49 @@ export async function simpanExercise(log: ExerciseLog): Promise<void> {
 export async function hapusExercise(id: string): Promise<void> {
 	const db = await getDb();
 	await db.delete('exerciseLog', id);
+}
+
+export async function ambilSemuaMeal(): Promise<MealLog[]> {
+	const db = await getDb();
+	return db.getAll('mealLog');
+}
+
+export async function ambilBbLog(): Promise<BbLog[]> {
+	const db = await getDb();
+	return db.getAll('bbLog');
+}
+
+export async function simpanBb(log: BbLog): Promise<void> {
+	const db = await getDb();
+	await db.put('bbLog', log);
+}
+
+export async function hapusBb(id: string): Promise<void> {
+	const db = await getDb();
+	await db.delete('bbLog', id);
+}
+
+export async function ambilUkurLog(): Promise<UkurLog[]> {
+	const db = await getDb();
+	return db.getAll('ukurLog');
+}
+
+export async function simpanUkur(log: UkurLog): Promise<void> {
+	const db = await getDb();
+	await db.put('ukurLog', log);
+}
+
+export async function ambilFotoLog(): Promise<FotoLog[]> {
+	const db = await getDb();
+	return db.getAll('fotoLog');
+}
+
+export async function simpanFoto(log: FotoLog): Promise<void> {
+	const db = await getDb();
+	await db.put('fotoLog', log);
+}
+
+export async function hapusFoto(id: string): Promise<void> {
+	const db = await getDb();
+	await db.delete('fotoLog', id);
 }
