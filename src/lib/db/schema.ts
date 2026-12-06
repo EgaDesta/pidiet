@@ -22,6 +22,7 @@ export interface Profil {
 }
 
 export interface MealItem {
+	foodId?: string;
 	nama: string;
 	kalori: number;
 	protein: number;
@@ -29,6 +30,7 @@ export interface MealItem {
 	lemak: number;
 	serat: number;
 	porsi: number;
+	unit?: 'g' | 'ml';
 }
 
 export interface MealLog {

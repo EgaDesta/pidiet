@@ -8,14 +8,18 @@
 	import { Flame, Plus, Droplets } from '@lucide/svelte';
 	import { hitungRencana } from '../lib/engine/target';
 	import type { PlanResult } from '../lib/engine/types';
-	import { ambilProfil } from '../lib/db/repo';
-	import type { Profil } from '../lib/db/schema';
+	import { ambilMealHari, ambilProfil } from '../lib/db/repo';
+	import type { MealLog, Profil } from '../lib/db/schema';
+	import { totalHari } from '../lib/domain/meal';
+	import { todayKey } from '../lib/utils/date';
 
 	let profil = $state<Profil | undefined>(undefined);
+	let logs = $state<MealLog[]>([]);
 	let loading = $state(true);
 
 	onMount(async () => {
 		profil = await ambilProfil();
+		if (profil) logs = await ambilMealHari(todayKey());
 		loading = false;
 	});
 
@@ -34,8 +38,9 @@
 			: null
 	);
 
-	const konsumsi = 0;
-	const protein = 0;
+	let total = $derived(totalHari(logs));
+	let konsumsi = $derived(total.kalori);
+	let protein = $derived(total.protein);
 	const streak = 0;
 </script>
 
