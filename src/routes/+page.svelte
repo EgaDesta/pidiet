@@ -8,18 +8,28 @@
 	import { Flame, Plus, Droplets } from '@lucide/svelte';
 	import { hitungRencana } from '../lib/engine/target';
 	import type { PlanResult } from '../lib/engine/types';
-	import { ambilMealHari, ambilProfil } from '../lib/db/repo';
-	import type { MealLog, Profil } from '../lib/db/schema';
+	import { ambilExerciseHari, ambilMealHari, ambilProfil, ambilSettings } from '../lib/db/repo';
+	import type { ExerciseLog, MealLog, Profil, Settings } from '../lib/db/schema';
+	import { hitungBudgetHarian } from '../lib/domain/budget';
+	import { totalBakar } from '../lib/domain/exercise';
 	import { totalHari } from '../lib/domain/meal';
 	import { todayKey } from '../lib/utils/date';
 
 	let profil = $state<Profil | undefined>(undefined);
+	let settings = $state<Settings | undefined>(undefined);
 	let logs = $state<MealLog[]>([]);
+	let latihan = $state<ExerciseLog[]>([]);
 	let loading = $state(true);
 
 	onMount(async () => {
 		profil = await ambilProfil();
-		if (profil) logs = await ambilMealHari(todayKey());
+		settings = await ambilSettings();
+		if (profil) {
+			[logs, latihan] = await Promise.all([
+				ambilMealHari(todayKey()),
+				ambilExerciseHari(todayKey())
+			]);
+		}
 		loading = false;
 	});
 
@@ -41,6 +51,11 @@
 	let total = $derived(totalHari(logs));
 	let konsumsi = $derived(total.kalori);
 	let protein = $derived(total.protein);
+	let burned = $derived(totalBakar(latihan));
+	let budget = $derived(
+		plan ? hitungBudgetHarian(plan.kalori, burned, settings?.olahragaMenambahBudget ?? false) : 0
+	);
+	let sisa = $derived(budget - konsumsi);
 	const streak = 0;
 </script>
 
@@ -78,14 +93,15 @@
 		</header>
 
 		<Card className="flex flex-col items-center gap-4 py-6">
-			<ProgressRing value={konsumsi} max={plan.kalori} size={208} stroke={16}>
-				<p class="text-sm text-muted">Sisa hari ini</p>
-				<p class="font-heading text-4xl font-bold text-ink tabular-nums">
-					{plan.kalori - konsumsi}
-				</p>
+			<ProgressRing value={konsumsi} max={budget} size={208} stroke={16}>
+				<p class="text-sm text-muted">{sisa >= 0 ? 'Sisa hari ini' : 'Lebih dari target'}</p>
+				<p class="font-heading text-4xl font-bold text-ink tabular-nums">{Math.abs(sisa)}</p>
 				<p class="text-sm text-muted">kcal</p>
 			</ProgressRing>
-			<p class="text-sm text-muted">{konsumsi} / {plan.kalori} kcal · targetmu</p>
+			<p class="text-sm text-muted">{konsumsi} / {budget} kcal · targetmu</p>
+			{#if burned > 0 && settings?.olahragaMenambahBudget}
+				<p class="text-xs font-medium text-success">+{burned} kcal dari olahraga hari ini</p>
+			{/if}
 		</Card>
 
 		<Card className="space-y-3">

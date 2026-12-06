@@ -1,18 +1,35 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { ChevronLeft, ChevronRight, Pencil, Plus, Search, Trash2, X } from '@lucide/svelte';
+	import { Pencil, Plus, Search, Trash2, X } from '@lucide/svelte';
 	import Card from '#lib/components/Card.svelte';
 	import Button from '#lib/components/Button.svelte';
+	import DateNav from '#lib/components/DateNav.svelte';
 	import Input from '#lib/components/Input.svelte';
 	import ProgressRing from '#lib/components/ProgressRing.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import { FOODS, type Food, type FoodCategory } from '../../lib/db/foods';
-	import { ambilMealHari, ambilProfil, hapusMeal, simpanMeal } from '../../lib/db/repo';
-	import type { MealItem, MealLog, Profil, WaktuMakan } from '../../lib/db/schema';
+	import {
+		ambilExerciseHari,
+		ambilMealHari,
+		ambilProfil,
+		ambilSettings,
+		hapusMeal,
+		simpanMeal
+	} from '../../lib/db/repo';
+	import type {
+		ExerciseLog,
+		MealItem,
+		MealLog,
+		Profil,
+		Settings,
+		WaktuMakan
+	} from '../../lib/db/schema';
+	import { totalBakar } from '../../lib/domain/exercise';
+	import { hitungBudgetHarian } from '../../lib/domain/budget';
 	import { skalaItem, totalHari, totalItems } from '../../lib/domain/meal';
 	import { hitungRencana } from '../../lib/engine/target';
 	import type { PlanResult } from '../../lib/engine/types';
-	import { formatTanggal, geserTanggal, isHariIni, todayKey } from '../../lib/utils/date';
+	import { geserTanggal, todayKey } from '../../lib/utils/date';
 	import { showToast } from '../../lib/stores/toast';
 
 	const WAKTU: { key: WaktuMakan; label: string; emoji: string }[] = [
@@ -34,9 +51,11 @@
 	];
 
 	let profil = $state<Profil | undefined>(undefined);
+	let settings = $state<Settings | undefined>(undefined);
 	let loading = $state(true);
 	let tanggal = $state(todayKey());
 	let logs = $state<MealLog[]>([]);
+	let latihan = $state<ExerciseLog[]>([]);
 
 	let sheetOpen = $state(false);
 	let activeWaktu = $state<WaktuMakan>('sarapan');
@@ -59,6 +78,7 @@
 	onMount(async () => {
 		try {
 			profil = await ambilProfil();
+			settings = await ambilSettings();
 			await muat(tanggal);
 		} catch {
 			showToast('Gagal memuat data.');
@@ -83,7 +103,11 @@
 	);
 
 	let total = $derived(totalHari(logs));
-	let sisa = $derived((plan?.kalori ?? 0) - total.kalori);
+	let burned = $derived(totalBakar(latihan));
+	let budget = $derived(
+		plan ? hitungBudgetHarian(plan.kalori, burned, settings?.olahragaMenambahBudget ?? false) : 0
+	);
+	let sisa = $derived(budget - total.kalori);
 
 	let slotAktif = $derived(WAKTU.find((w) => w.key === activeWaktu));
 	let preview: MealItem | null = $derived(
@@ -109,7 +133,7 @@
 	);
 
 	async function muat(t: string) {
-		logs = await ambilMealHari(t);
+		[logs, latihan] = await Promise.all([ambilMealHari(t), ambilExerciseHari(t)]);
 	}
 
 	function ubahTanggal(delta: number) {
@@ -264,53 +288,28 @@
 			<Button href="/onboarding">Isi profil</Button>
 		</EmptyState>
 	{:else}
-		<header class="flex items-end justify-between gap-3">
-			<div>
-				<p class="text-sm text-muted">Catatan makan</p>
-				<h1 class="font-heading text-2xl font-semibold">Makan</h1>
-			</div>
-			{#if !isHariIni(tanggal)}
-				<Button variant="soft" onclick={keHariIni}>Hari ini</Button>
-			{/if}
+		<header>
+			<p class="text-sm text-muted">Catatan makan</p>
+			<h1 class="font-heading text-2xl font-semibold">Makan</h1>
 		</header>
 
-		<div
-			class="flex items-center justify-between rounded-card border border-line bg-surface p-2 shadow-soft"
-		>
-			<button
-				type="button"
-				onclick={() => ubahTanggal(-1)}
-				class="flex h-10 w-10 items-center justify-center rounded-full text-ink hover:bg-primary-soft/50"
-				aria-label="Hari sebelumnya"
-			>
-				<ChevronLeft size={20} />
-			</button>
-			<div class="text-center">
-				<p class="text-sm font-semibold">
-					{isHariIni(tanggal) ? 'Hari ini' : formatTanggal(tanggal)}
-				</p>
-				{#if isHariIni(tanggal)}
-					<p class="text-[11px] text-muted">{formatTanggal(tanggal)}</p>
-				{/if}
-			</div>
-			<button
-				type="button"
-				onclick={() => ubahTanggal(1)}
-				disabled={isHariIni(tanggal)}
-				class="flex h-10 w-10 items-center justify-center rounded-full text-ink hover:bg-primary-soft/50 disabled:pointer-events-none disabled:opacity-30"
-				aria-label="Hari berikutnya"
-			>
-				<ChevronRight size={20} />
-			</button>
-		</div>
+		<DateNav
+			{tanggal}
+			onprev={() => ubahTanggal(-1)}
+			onnext={() => ubahTanggal(1)}
+			ontoday={keHariIni}
+		/>
 
 		<Card className="flex flex-col items-center gap-4 py-5">
-			<ProgressRing value={total.kalori} max={plan.kalori} size={184} stroke={14}>
+			<ProgressRing value={total.kalori} max={budget} size={184} stroke={14}>
 				<p class="text-xs text-muted">{sisa >= 0 ? 'Sisa hari ini' : 'Lebih dari target'}</p>
 				<p class="font-heading text-3xl font-bold text-ink tabular-nums">{Math.abs(sisa)}</p>
 				<p class="text-xs text-muted">kcal</p>
 			</ProgressRing>
-			<p class="text-sm text-muted">{total.kalori} / {plan.kalori} kcal · targetmu</p>
+			<p class="text-sm text-muted">{total.kalori} / {budget} kcal · targetmu</p>
+			{#if burned > 0 && settings?.olahragaMenambahBudget}
+				<p class="text-xs font-medium text-success">+{burned} kcal dari olahraga hari ini</p>
+			{/if}
 			<div class="grid w-full grid-cols-3 gap-2 border-t border-line pt-3">
 				{#each makroHarian as m (m.label)}
 					<div class="text-center">

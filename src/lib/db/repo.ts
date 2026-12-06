@@ -1,5 +1,5 @@
 import { getDb } from './db';
-import type { MealLog, Profil, Settings, WaktuMakan } from './schema';
+import type { ExerciseLog, MealLog, Profil, Settings, WaktuMakan } from './schema';
 
 export async function ambilProfil(): Promise<Profil | undefined> {
 	const db = await getDb();
@@ -74,4 +74,19 @@ export async function simpanMeal(log: MealLog): Promise<void> {
 export async function hapusMeal(id: string): Promise<void> {
 	const db = await getDb();
 	await db.delete('mealLog', id);
+}
+
+export async function ambilExerciseHari(tanggal: string): Promise<ExerciseLog[]> {
+	const db = await getDb();
+	return db.getAllFromIndex('exerciseLog', 'by-tanggal', tanggal);
+}
+
+export async function simpanExercise(log: ExerciseLog): Promise<void> {
+	const db = await getDb();
+	await db.put('exerciseLog', log);
+}
+
+export async function hapusExercise(id: string): Promise<void> {
+	const db = await getDb();
+	await db.delete('exerciseLog', id);
 }
