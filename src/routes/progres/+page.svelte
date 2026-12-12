@@ -206,7 +206,7 @@
 </script>
 
 <svelte:head>
-	<title>Progres - FITTIA</title>
+	<title>Progres - PIDIet</title>
 </svelte:head>
 
 <div class="flex flex-col gap-4 py-4">
@@ -218,7 +218,7 @@
 			<h1 class="font-heading text-2xl font-semibold">Progres</h1>
 		</header>
 		<EmptyState
-			emoji="ðŸ“ˆ"
+			emoji="📈"
 			title="Isi profil dulu yuk"
 			description="Setelah profil terisi, berat, ukuran tubuh, dan foto progres bisa dicatat di sini."
 		>
@@ -247,20 +247,20 @@
 						: selisih > 0
 							? `Naik ${selisih} kg`
 							: 'Sama dengan awal'}
-					dari awal Â· target {profil.bbTarget} kg
+					dari awal · target {profil.bbTarget} kg
 				</p>
 			</div>
 			<Button variant="soft" onclick={bukaBerat}><Plus size={16} /> Catat</Button>
 		</Card>
 
 		{#if sisaTarget > 0}
-			<p class="-mt-2 px-2 text-xs text-muted">{sisaTarget} kg lagi menuju targetmu ðŸ’•</p>
+			<p class="-mt-2 px-2 text-xs text-muted">{sisaTarget} kg lagi menuju targetmu 💛</p>
 		{:else if sisaTarget < 0}
 			<p class="-mt-2 px-2 text-xs text-muted">
 				{Math.abs(sisaTarget)} kg di bawah target. Jaga tetap seimbang ya.
 			</p>
 		{:else}
-			<p class="-mt-2 px-2 text-xs text-success">Target berat tercapai! Bangga sama kamu ðŸ’•</p>
+			<p class="-mt-2 px-2 text-xs text-success">Target berat tercapai! Bangga sama kamu 💛</p>
 		{/if}
 
 		<div class="grid grid-cols-2 gap-3">
@@ -311,7 +311,7 @@
 					{#each ukuran as u (u.label)}
 						<div>
 							<p class="text-[11px] text-muted">{u.label}</p>
-							<p class="text-sm font-semibold tabular-nums">{u.nilai ?? 'â€”'}</p>
+							<p class="text-sm font-semibold tabular-nums">{u.nilai ?? '-'}</p>
 						</div>
 					{/each}
 				</div>

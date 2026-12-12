@@ -47,7 +47,7 @@
 </script>
 
 <svelte:head>
-	<title>Profil - FITTIA</title>
+	<title>Profil - PIDIet</title>
 </svelte:head>
 
 <div class="flex flex-col gap-4 py-4">
@@ -65,7 +65,7 @@
 		<header class="flex items-center justify-between gap-3">
 			<div>
 				<p class="text-sm text-muted">Profil & target</p>
-				<h1 class="font-heading text-2xl font-semibold">Hai, {profil.panggilan} ðŸ’•</h1>
+				<h1 class="font-heading text-2xl font-semibold">Hai, {profil.panggilan} 💛</h1>
 			</div>
 			<Button href="/onboarding" variant="ghost" size="md">Ubah</Button>
 		</header>
@@ -88,21 +88,21 @@
 					<p class="font-semibold tabular-nums">{plan.karbo} g</p>
 				</div>
 			</div>
-			<p class="mt-3 text-xs text-muted">Serat {plan.serat} g Â· Air Â±8 gelas</p>
+			<p class="mt-3 text-xs text-muted">Serat {plan.serat} g · Air ±8 gelas</p>
 		</Card>
 
 		<Card className="space-y-2 text-sm">
 			<div class="flex items-center justify-between">
 				<span class="text-muted">Berat</span>
-				<span class="font-semibold">{profil.bbAwal} kg â†’ {profil.bbTarget} kg</span>
+				<span class="font-semibold">{profil.bbAwal} kg → {profil.bbTarget} kg</span>
 			</div>
 			<div class="flex items-center justify-between">
 				<span class="text-muted">BMI sekarang</span>
-				<span class="font-semibold">{plan.bmi} Â· {plan.bmiKategori.label}</span>
+				<span class="font-semibold">{plan.bmi} · {plan.bmiKategori.label}</span>
 			</div>
 			<div class="flex items-center justify-between">
 				<span class="text-muted">BMI target</span>
-				<span class="font-semibold">{plan.bmiTarget} Â· {plan.bmiTargetKategori.label}</span>
+				<span class="font-semibold">{plan.bmiTarget} · {plan.bmiTargetKategori.label}</span>
 			</div>
 			<div class="flex items-center justify-between">
 				<span class="text-muted">Aktivitas</span>
@@ -125,7 +125,7 @@
 			<div class="flex items-center justify-between">
 				<span class="text-muted">Estimasi tercapai</span>
 				<span class="font-semibold">
-					{plan.estimasiMinggu ? `Â±${plan.estimasiMinggu} minggu` : '-'}
+					{plan.estimasiMinggu ? `±${plan.estimasiMinggu} minggu` : '-'}
 				</span>
 			</div>
 		</Card>
@@ -136,7 +136,7 @@
 					<ShieldCheck size={18} /> Catatan untukmu
 				</p>
 				{#each plan.peringatan as pesan (pesan)}
-					<p class="text-sm text-muted">â€¢ {pesan}</p>
+					<p class="text-sm text-muted">• {pesan}</p>
 				{/each}
 			</Card>
 		{/if}
@@ -145,7 +145,7 @@
 			<Heart size={20} className="mt-0.5 shrink-0 text-primary-strong" />
 			<p class="text-sm text-ink">
 				{profil.consentMonitoring
-					? 'Terima kasih sudah percaya. Progresmu akan dicatat untuk menemani perjalananmu ðŸ’•'
+					? 'Terima kasih sudah percaya. Progresmu akan dicatat untuk menemani perjalananmu 💛'
 					: 'Kamu bisa mengaktifkan pencatatan progres kapan saja lewat halaman ubah profil.'}
 			</p>
 		</Card>

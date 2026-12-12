@@ -176,7 +176,7 @@
 </script>
 
 <svelte:head>
-	<title>Olahraga - FITTIA</title>
+	<title>Olahraga - PIDIet</title>
 </svelte:head>
 
 <div class="flex flex-col gap-4 py-4">
@@ -216,7 +216,7 @@
 			<p class="font-heading text-4xl font-bold text-ink tabular-nums">{totalKalori}</p>
 			<p class="text-sm text-muted">kcal terbakar hari ini</p>
 			<p class="mt-1 text-xs text-muted">
-				{logs.length} sesi Â· berat {beratKg} kg
+				{logs.length} sesi · berat {beratKg} kg
 			</p>
 		</Card>
 
@@ -226,7 +226,7 @@
 			</p>
 			{#if settings?.olahragaMenambahBudget}
 				<p class="text-ink">
-					{plan.kalori} + {totalKalori} = <span class="font-semibold">{budget} kcal</span> ðŸ’•
+					{plan.kalori} + {totalKalori} = <span class="font-semibold">{budget} kcal</span> 
 				</p>
 			{:else}
 				<p class="text-ink">Kuota makan tetap {plan.kalori} kcal. Kalori olahraga hanya dicatat.</p>
@@ -253,10 +253,10 @@
 							<span class="block text-xs text-muted">
 								{log.durasiMenit} menit
 								{#if log.tipe === 'beban' && log.sets}
-									Â· {log.sets}Ã—{log.reps} Â· {log.beban} kg
+									· {log.sets}×{log.reps} · {log.beban} kg
 								{/if}
 								{#if log.rpe}
-									Â· RPE {log.rpe}
+									· RPE {log.rpe}
 								{/if}
 							</span>
 						</button>
@@ -278,7 +278,7 @@
 		{:else}
 			<Card padded={false}>
 				<EmptyState
-					emoji="ðŸƒ"
+					emoji="🏃"
 					title="Belum ada olahraga"
 					description="Catat jalan, lari, sepeda, atau latihan beban hari ini."
 				/>
@@ -376,7 +376,7 @@
 				<div class="rounded-card bg-primary-soft/60 p-4 text-center">
 					<p class="text-xs text-muted">Perkiraan terbakar</p>
 					<p class="font-heading text-2xl font-bold text-ink tabular-nums">{preview} kcal</p>
-					<p class="text-[11px] text-muted">dari berat {beratKg} kg Â· MET {metAktif}</p>
+					<p class="text-[11px] text-muted">dari berat {beratKg} kg · MET {metAktif}</p>
 				</div>
 
 				<Button full disabled={!valid} onclick={simpan}>

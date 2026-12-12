@@ -12,6 +12,7 @@
 	import type { SlotMakan } from '../../lib/domain/pengingat';
 	import { kirimAlert } from '../../lib/services/alert';
 	import {
+		alasanNotif,
 		mintaIzinNotifikasi,
 		notifikasiDidukung,
 		tampilkanNotifikasi
@@ -88,12 +89,20 @@
 
 		const tampil = await tampilkanNotifikasi(
 			'Tes pengingat',
-			'Ini contoh pengingat dari FITTIA. Kamu hebat!'
+			'Ini contoh pengingat dari PIDIet. Kamu hebat!'
 		);
-		showToast(
-			tampil ? 'Notifikasi dikirim' : 'Perangkat ini belum mendukung notifikasi.',
-			tampil ? 'success' : 'info'
-		);
+		const alasan = alasanNotif();
+if (tampil) {
+	showToast('Notifikasi dikirim', 'success');
+} else if (alasan === 'denied') {
+	showToast('Izin notifikasi ditolak. Aktifkan dari pengaturan browser.', 'info');
+} else if (alasan === 'insecure') {
+	showToast('Notifikasi butuh HTTPS atau localhost.', 'info');
+} else if (alasan === 'unsupported') {
+	showToast('Browser ini belum mendukung notifikasi. Coba install sebagai aplikasi (PWA).', 'info');
+} else {
+	showToast('Notifikasi belum bisa ditampilkan. Coba izinkan notifikasi dulu.', 'info');
+}
 	}
 
 	async function kirimPesanSayang(event: SubmitEvent) {
@@ -115,12 +124,12 @@
 </script>
 
 <svelte:head>
-	<title>Pengaturan - FITTIA</title>
+	<title>Pengaturan - PIDIet</title>
 </svelte:head>
 
 <div class="py-4">
 	<h1 class="font-heading text-2xl font-semibold">Pengaturan</h1>
-	<p class="mt-1 text-sm text-muted">Sesuaikan FITTIA sesuka kamu.</p>
+	<p class="mt-1 text-sm text-muted">Sesuaikan PIDIet sesuka kamu.</p>
 
 	{#if loading}
 		<p class="py-12 text-center text-sm text-muted">Memuat pengaturan...</p>
@@ -226,7 +235,14 @@
 					/>
 				</div>
 				{#if !didukung}
-					<p class="text-[11px] text-muted">Browser ini belum mendukung notifikasi.</p>
+					{@const alasan = alasanNotif()}
+					<p class="text-[11px] text-muted">
+						{alasan === 'insecure'
+							? 'Notifikasi butuh koneksi HTTPS / localhost.'
+							: alasan === 'denied'
+								? 'Izin notifikasi ditolak. Aktifkan dari pengaturan browser.'
+								: 'Notifikasi browser belum tersedia. Di iPhone, install dulu ke Home Screen (PWA) lalu izinkan notifikasi.'}
+					</p>
 				{/if}
 
 				<Button full variant="ghost" onclick={tesPengingat} disabled={!didukung}>

@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { Pencil, Plus, Search, Trash2, X } from '@lucide/svelte';
+	import { Pencil, Plus, Search, ShoppingBasket, Sparkles, Trash2, X } from '@lucide/svelte';
 	import Card from '#lib/components/Card.svelte';
 	import Button from '#lib/components/Button.svelte';
 	import DateNav from '#lib/components/DateNav.svelte';
@@ -65,6 +65,38 @@
 	let editIndex = $state<number | null>(null);
 	let cari = $state('');
 	let kategori = $state<'semua' | FoodCategory>('semua');
+	type ModeHalaman = 'catat' | 'belanja';
+	type PeriodeBelanja = 'harian' | 'mingguan' | 'bulanan';
+	let modeHalaman = $state<ModeHalaman>('catat');
+	let periode = $state<PeriodeBelanja>('mingguan');
+	const faktorPeriode: Record<PeriodeBelanja, number> = { harian: 1, mingguan: 7, bulanan: 30 };
+	const labelPeriode: Record<PeriodeBelanja, string> = { harian: 'Harian', mingguan: 'Mingguan', bulanan: 'Bulanan' };
+
+	const BELANJA_DASAR = [
+		{ nama: 'Telur ayam', gram: 100, kategori: 'protein', catatan: 'praktis, protein tinggi' },
+		{ nama: 'Dada ayam / ikan', gram: 120, kategori: 'protein', catatan: 'lauk utama' },
+		{ nama: 'Tahu / tempe', gram: 100, kategori: 'protein', catatan: 'alternatif hemat' },
+		{ nama: 'Nasi / oats / roti', gram: 150, kategori: 'karbo', catatan: 'energi' },
+		{ nama: 'Sayur hijau (bayam/brokoli)', gram: 150, kategori: 'sayur', catatan: 'serat & vitamin' },
+		{ nama: 'Buah (pisang/apel/pepaya)', gram: 150, kategori: 'buah', catatan: 'camilan manis sehat' },
+		{ nama: 'Yogurt plain / susu', gram: 100, kategori: 'tambahan', catatan: 'kalsium' }
+	] as const;
+
+	const MENU_SIMPLE = [
+		{ nama: 'Sarapan cepat', bahan: ['Telur 2 butir', 'Oats/nasi', 'Buah'], kenapa: 'Tinggi protein, bikin kenyang lama.' },
+		{ nama: 'Makan siang simpel', bahan: ['Nasi', 'Ayam/ikan panggang', 'Tumis sayur'], kenapa: 'Seimbang karbo-protein-serat.' },
+		{ nama: 'Snack', bahan: ['Yogurt/tempe', 'Buah'], kenapa: 'Ringan tapi bernutrisi.' },
+		{ nama: 'Makan malam ringan', bahan: ['Tahu/tempe', 'Sayur', 'Nasi porsi kecil'], kenapa: 'Mudah dicerna, tetap cukup protein.' }
+	] as const;
+
+	let checklist = $state<Record<string, boolean>>({});
+
+	function qty(gramPerHari: number): string {
+		const total = gramPerHari * faktorPeriode[periode];
+		if (total >= 1000) return (total / 1000).toFixed(total % 1000 === 0 ? 0 : 1) + ' kg';
+		return total + ' g';
+	}
+	function toggleBelanja(nama: string) { checklist[nama] = !checklist[nama]; }
 	let manual = $state({
 		nama: '',
 		porsi: '100',
@@ -269,7 +301,7 @@
 </script>
 
 <svelte:head>
-	<title>Makan â€” FITTIA</title>
+	<title>Makan - PIDIet</title>
 </svelte:head>
 
 <div class="flex flex-col gap-4 py-4">
@@ -293,6 +325,60 @@
 			<h1 class="font-heading text-2xl font-semibold">Makan</h1>
 		</header>
 
+		<div class="grid grid-cols-2 gap-2 rounded-card border border-line bg-surface p-1">
+			<button type="button" onclick={() => (modeHalaman = 'catat')} class={['rounded-[14px] px-3 py-2 text-sm font-medium transition', modeHalaman === 'catat' ? 'bg-primary-soft text-ink ring-1 ring-primary/30' : 'text-muted'].join(' ')}>Catat makan</button>
+			<button type="button" onclick={() => (modeHalaman = 'belanja')} class={['rounded-[14px] px-3 py-2 text-sm font-medium transition', modeHalaman === 'belanja' ? 'bg-primary-soft text-ink ring-1 ring-primary/30' : 'text-muted'].join(' ')}>Belanja & menu</button>
+		</div>
+
+		{#if modeHalaman === 'belanja'}
+			<Card className="space-y-3 animate-enter">
+				<div class="flex items-center gap-2">
+					<span class="flex h-10 w-10 items-center justify-center rounded-full bg-primary-soft text-ink"><ShoppingBasket size={20} /></span>
+					<div>
+						<p class="font-semibold text-ink">Belanja bahan</p>
+						<p class="text-xs text-muted">Pilih periode, lalu ceklis bahan yang mau dibeli.</p>
+					</div>
+				</div>
+				<div class="flex gap-2">
+					{#each (['harian','mingguan','bulanan'] as const) as p}
+						<button type="button" onclick={() => (periode = p)} class={['rounded-chip border px-3 py-1.5 text-sm font-medium transition', periode === p ? 'border-primary/30 bg-primary-soft text-ink' : 'border-line bg-surface-2 text-muted'].join(' ')}>{labelPeriode[p]}</button>
+					{/each}
+				</div>
+				<ul class="divide-y divide-line">
+					{#each BELANJA_DASAR as b (b.nama)}
+						<li class="flex items-center gap-3 py-2.5">
+							<input type="checkbox" checked={!!checklist[b.nama]} onchange={() => toggleBelanja(b.nama)} class="h-4 w-4 accent-[#F5B700]" aria-label={b.nama} />
+							<div class="flex-1">
+								<p class={['text-sm font-medium', checklist[b.nama] ? 'text-muted line-through' : 'text-ink'].join(' ')}>{b.nama}</p>
+								<p class="text-[11px] text-muted">{b.catatan}</p>
+							</div>
+							<span class="rounded-chip bg-primary-soft px-2.5 py-1 text-xs font-semibold text-ink tabular-nums">{qty(b.gram)}</span>
+						</li>
+					{/each}
+				</ul>
+				<p class="text-[11px] text-muted">Estimasi sederhana untuk 1 orang. Bisa disesuaikan selera.</p>
+			</Card>
+
+			<Card tint className="space-y-3 animate-enter">
+				<div class="flex items-center gap-2">
+					<span class="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-ink"><Sparkles size={20} /></span>
+					<div>
+						<p class="font-semibold text-ink">Rekomendasi menu simple</p>
+						<p class="text-xs text-muted">Dari bahan di atas, tanpa ribet.</p>
+					</div>
+				</div>
+				<div class="grid gap-2">
+					{#each MENU_SIMPLE as m (m.nama)}
+						<div class="rounded-[16px] border border-line/80 bg-surface/80 p-3">
+							<p class="text-sm font-semibold text-ink">{m.nama}</p>
+							<p class="mt-1 text-xs text-muted">{m.bahan.join(' · ')}</p>
+							<p class="mt-1 text-[11px] text-primary-strong">{m.kenapa}</p>
+						</div>
+					{/each}
+				</div>
+				<p class="text-[11px] text-muted">Saran ini dibuat otomatis (offline) dari bahan dasar & kebutuhanmu. Tetap bisa pilih/catat makanan sendiri di tab "Catat makan".</p>
+			</Card>
+		{:else}
 		<DateNav
 			{tanggal}
 			onprev={() => ubahTanggal(-1)}
@@ -306,7 +392,7 @@
 				<p class="font-heading text-3xl font-bold text-ink tabular-nums">{Math.abs(sisa)}</p>
 				<p class="text-xs text-muted">kcal</p>
 			</ProgressRing>
-			<p class="text-sm text-muted">{total.kalori} / {budget} kcal Â· targetmu</p>
+			<p class="text-sm text-muted">{total.kalori} / {budget} kcal · targetmu</p>
 			{#if burned > 0 && settings?.olahragaMenambahBudget}
 				<p class="text-xs font-medium text-success">+{burned} kcal dari olahraga hari ini</p>
 			{/if}
@@ -358,7 +444,7 @@
 								>
 									<span class="block text-sm font-medium text-ink">{item.nama}</span>
 									<span class="block text-xs text-muted">
-										{item.porsi > 0 ? `${item.porsi} ${item.unit ?? 'g'} Â· ` : ''}{item.kalori} kcal
+										{item.porsi > 0 ? `${item.porsi} ${item.unit ?? 'g'} · ` : ''}{item.kalori} kcal
 									</span>
 								</button>
 								<button
@@ -383,6 +469,7 @@
 				{/if}
 			</Card>
 		{/each}
+		{/if}
 	{/if}
 </div>
 
@@ -464,7 +551,7 @@
 											<span class="block text-sm font-medium text-ink">{food.nama}</span>
 											<span class="block text-xs text-muted">
 												{food.porsiDefault}
-												{food.unit} Â· Â±{Math.round((food.kalori * food.porsiDefault) / 100)} kcal
+												{food.unit} · {Math.round((food.kalori * food.porsiDefault) / 100)} kcal
 											</span>
 										</span>
 										<span
@@ -486,8 +573,7 @@
 						<div class="rounded-card bg-primary-soft/60 p-4">
 							<p class="font-semibold text-ink">{selected.nama}</p>
 							<p class="text-xs text-muted">
-								Per 100 {selected.unit}: {selected.kalori} kcal Â· P {selected.protein} Â· K {selected.karbo}
-								Â· L {selected.lemak}
+								Per 100 {selected.unit}: {selected.kalori} kcal · P {selected.protein} g · K {selected.karbo} g · L {selected.lemak} g
 							</p>
 						</div>
 

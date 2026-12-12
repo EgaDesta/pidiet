@@ -1,4 +1,4 @@
-﻿import { json } from '@sveltejs/kit';
+import { json } from '@sveltejs/kit';
 import { DISCORD_WEBHOOK_URL } from '$app/env/private';
 import type { RequestHandler } from './$types';
 
@@ -68,14 +68,14 @@ export const POST: RequestHandler = async ({ request }) => {
 	batas.set(kunci, sekarang);
 	bersihkanBatas(sekarang);
 
-	const judul = jenis === 'feedback' ? 'ðŸ’Œ Pesan untuk Sayang' : 'ðŸ’” Streak putus';
+	const judul = jenis === 'feedback' ? '💌 Pesan untuk Sayang' : '🔥 Streak putus';
 
 	try {
 		const respons = await fetch(webhook, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({
-				username: 'FITTIA',
+				username: 'PIDIet',
 				content: `**${judul}**\n${teks}`,
 				allowed_mentions: { parse: [] }
 			})

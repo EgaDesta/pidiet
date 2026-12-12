@@ -1,4 +1,4 @@
-﻿<script lang="ts">
+<script lang="ts">
 	import { ChartLine, House, Plus, Scale, Settings, Utensils, X } from '@lucide/svelte';
 	import { page } from '$app/state';
 	import { resolve } from '$app/paths';

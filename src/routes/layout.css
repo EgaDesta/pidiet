@@ -1,9 +1,9 @@
-﻿@import 'tailwindcss';
+@import 'tailwindcss';
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-	/* FITTIA — Elegant Yellow */
+	/* PIDIet — Elegant Yellow */
 	--color-primary: #ffd000;
 	--color-primary-strong: #f5b700;
 	--color-primary-soft: #fff8e1;
@@ -147,6 +147,13 @@
 	}
 }
 
+@keyframes fittia-streak {
+	0% { transform: scale(1); box-shadow: 0 0 0 rgba(255,208,0,0); }
+	25% { transform: scale(1.18) rotate(-4deg); box-shadow: 0 0 0 8px rgba(255,208,0,0.25); }
+	55% { transform: scale(0.96) rotate(2deg); box-shadow: 0 0 0 14px rgba(255,208,0,0.08); }
+	100% { transform: scale(1); box-shadow: 0 0 0 rgba(255,208,0,0); }
+}
+
 @keyframes fittia-pop {
 	0% {
 		opacity: 0;
@@ -181,6 +188,10 @@
 	animation: fittia-pop 560ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+@utility animate-streak {
+	animation: fittia-streak 900ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 @utility animate-nav {
 	animation: fittia-nav 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
@@ -189,6 +200,7 @@
 	.animate-enter,
 	.animate-fade,
 	.animate-pop,
+	.animate-streak,
 	.animate-nav {
 		animation: none !important;
 	}

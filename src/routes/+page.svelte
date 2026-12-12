@@ -44,6 +44,7 @@
 		baru: false
 	});
 	let streak = $state(0);
+	let streakNaik = $state(false);
 	let loading = $state(true);
 	let intervalPengingat: ReturnType<typeof setInterval> | undefined;
 
@@ -70,7 +71,12 @@
 				const hasilStreak = await segarkanStreak(semuaMeal.map((meal) => meal.tanggal));
 				if (!aktif) return;
 
+				const prev = streak;
 				streak = hasilStreak.streak.current;
+				if (streak > prev && prev > 0) {
+					streakNaik = true;
+					setTimeout(() => (streakNaik = false), 1400);
+				}
 
 				const ringkasan = ringkasanPesan(semuaPesan, new Date().getHours());
 				pesanSayang = ringkasan;
@@ -179,7 +185,7 @@
 			</div>
 			<div class="flex items-center gap-2 pt-1">
 				<span
-					class="inline-flex items-center gap-1.5 rounded-chip bg-primary px-3 py-1.5 text-sm font-semibold text-ink shadow-[0_4px_14px_rgba(255,208,0,0.35)]"
+					class={['inline-flex items-center gap-1.5 rounded-chip bg-primary px-3 py-1.5 text-sm font-semibold text-ink shadow-[0_4px_14px_rgba(255,208,0,0.35)] transition', streakNaik ? 'animate-streak' : ''].join(' ')}
 				>
 					<Flame size={16} strokeWidth={1.8} class="text-ink" />
 					{streak}

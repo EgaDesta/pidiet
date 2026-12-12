@@ -1,4 +1,4 @@
-﻿<script lang="ts">
+<script lang="ts">
 	import './layout.css';
 	import { onMount } from 'svelte';
 	import { page } from '$app/state';
@@ -19,7 +19,7 @@
 </script>
 
 <svelte:head>
-	<title>FITTIA - Dietmu, ditemani.</title>
+	<title>PIDIet - Dietmu, ditemani.</title>
 	<script>
 		(() => {
 			try {

@@ -25,8 +25,8 @@ export default defineConfig({
 				includeAssets: ['favicon.ico', 'logo.svg', 'apple-touch-icon-180x180.png'],
 				manifest: {
 					id: '/',
-					name: 'FITTIA',
-					short_name: 'FITTIA',
+					name: 'PIDIet',
+					short_name: 'PIDIet',
 					description: 'Dietmu, ditemani.',
 					start_url: '/',
 					scope: '/',

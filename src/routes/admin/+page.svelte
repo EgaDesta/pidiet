@@ -1,4 +1,4 @@
-﻿<script lang="ts">
+<script lang="ts">
 	import { onMount } from 'svelte';
 	import { ArrowLeft, Send, Trash2 } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
@@ -67,7 +67,7 @@
 </script>
 
 <svelte:head>
-	<title>Dashboard pesan â€” FITTIA</title>
+	<title>Dashboard pesan - PIDIet</title>
 </svelte:head>
 
 <div class="flex flex-col gap-4 py-4">
@@ -90,12 +90,12 @@
 			<Textarea
 				label="Pesan untuk Sayang"
 				bind:value={body}
-				placeholder="Contoh: Semangat hari ini ya, aku bangga sama kamu ðŸ’•"
+				placeholder="Contoh: Semangat hari ini ya, aku bangga sama kamu 💛"
 				maxlength={500}
 			/>
 			<Button type="submit" full disabled={mengirim || body.trim().length === 0}>
 				<Send size={16} />
-				{mengirim ? 'Menyimpanâ€¦' : 'Simpan pesan'}
+				{mengirim ? 'Menyimpan...' : 'Simpan pesan'}
 			</Button>
 		</form>
 	</Card>
@@ -103,7 +103,7 @@
 	<Card className="space-y-3">
 		<p class="font-semibold text-ink">Riwayat pesan ({pesanList.length})</p>
 		{#if loading}
-			<p class="py-4 text-center text-sm text-muted">Memuat pesanâ€¦</p>
+			<p class="py-4 text-center text-sm text-muted">Memuat pesan...</p>
 		{:else if pesanList.length === 0}
 			<p class="py-4 text-center text-sm text-muted">
 				Belum ada pesan. Tulis yang pertama di atas.

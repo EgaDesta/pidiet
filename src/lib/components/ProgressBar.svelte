@@ -1,4 +1,4 @@
-﻿<script lang="ts">
+<script lang="ts">
 	let {
 		value = 0,
 		max = 100,
