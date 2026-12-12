@@ -32,11 +32,11 @@
 	import { geserTanggal, todayKey } from '../../lib/utils/date';
 	import { showToast } from '../../lib/stores/toast';
 
-	const WAKTU: { key: WaktuMakan; label: string; emoji: string }[] = [
+		const WAKTU: { key: WaktuMakan; label: string; emoji: string }[] = [
 		{ key: 'sarapan', label: 'Sarapan', emoji: '🌅' },
 		{ key: 'snack_pagi', label: 'Snack pagi', emoji: '🍎' },
-		{ key: 'makan_siang', label: 'Makan siang', emoji: '☀️' },
-		{ key: 'snack_sore', label: 'Snack sore', emoji: '🍪' },
+		{ key: 'makan_siang', label: 'Makan siang', emoji: '🍽️' },
+		{ key: 'snack_sore', label: 'Snack sore', emoji: '🥨' },
 		{ key: 'makan_malam', label: 'Makan malam', emoji: '🌙' }
 	];
 
@@ -269,12 +269,12 @@
 </script>
 
 <svelte:head>
-	<title>Makan — PIDIet</title>
+	<title>Makan â€” FITTIA</title>
 </svelte:head>
 
 <div class="flex flex-col gap-4 py-4">
 	{#if loading}
-		<p class="py-12 text-center text-sm text-muted">Memuat catatan makan…</p>
+		<p class="py-12 text-center text-sm text-muted">Memuat catatan makan...</p>
 	{:else if !profil || !plan}
 		<header>
 			<p class="text-sm text-muted">Catatan makan</p>
@@ -306,7 +306,7 @@
 				<p class="font-heading text-3xl font-bold text-ink tabular-nums">{Math.abs(sisa)}</p>
 				<p class="text-xs text-muted">kcal</p>
 			</ProgressRing>
-			<p class="text-sm text-muted">{total.kalori} / {budget} kcal · targetmu</p>
+			<p class="text-sm text-muted">{total.kalori} / {budget} kcal Â· targetmu</p>
 			{#if burned > 0 && settings?.olahragaMenambahBudget}
 				<p class="text-xs font-medium text-success">+{burned} kcal dari olahraga hari ini</p>
 			{/if}
@@ -322,8 +322,7 @@
 			</div>
 			{#if sisa < 0}
 				<p class="text-xs text-muted">
-					Sedikit lewat, tidak apa-apa. Besok kita seimbangkan lagi 💕
-				</p>
+					Sedikit lewat, tidak apa-apa. Besok kita seimbangkan lagi.</p>
 			{/if}
 		</Card>
 
@@ -359,7 +358,7 @@
 								>
 									<span class="block text-sm font-medium text-ink">{item.nama}</span>
 									<span class="block text-xs text-muted">
-										{item.porsi > 0 ? `${item.porsi} ${item.unit ?? 'g'} · ` : ''}{item.kalori} kcal
+										{item.porsi > 0 ? `${item.porsi} ${item.unit ?? 'g'} Â· ` : ''}{item.kalori} kcal
 									</span>
 								</button>
 								<button
@@ -422,7 +421,7 @@
 						/>
 						<input
 							bind:value={cari}
-							placeholder="Cari makanan…"
+							placeholder="Cari makanan..."
 							class="h-11 w-full rounded-btn border border-line bg-bg pr-4 pl-10 text-base text-ink placeholder:text-muted/70 focus:border-primary focus:outline-none"
 						/>
 					</div>
@@ -465,7 +464,7 @@
 											<span class="block text-sm font-medium text-ink">{food.nama}</span>
 											<span class="block text-xs text-muted">
 												{food.porsiDefault}
-												{food.unit} · ±{Math.round((food.kalori * food.porsiDefault) / 100)} kcal
+												{food.unit} Â· Â±{Math.round((food.kalori * food.porsiDefault) / 100)} kcal
 											</span>
 										</span>
 										<span
@@ -487,8 +486,8 @@
 						<div class="rounded-card bg-primary-soft/60 p-4">
 							<p class="font-semibold text-ink">{selected.nama}</p>
 							<p class="text-xs text-muted">
-								Per 100 {selected.unit}: {selected.kalori} kcal · P {selected.protein} · K {selected.karbo}
-								· L {selected.lemak}
+								Per 100 {selected.unit}: {selected.kalori} kcal Â· P {selected.protein} Â· K {selected.karbo}
+								Â· L {selected.lemak}
 							</p>
 						</div>
 
@@ -550,3 +549,11 @@
 		</div>
 	</div>
 {/if}
+
+
+
+
+
+
+
+

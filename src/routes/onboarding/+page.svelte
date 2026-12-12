@@ -48,25 +48,25 @@
 			title: 'Jarang bergerak',
 			description: 'Kerja duduk, sedikit olahraga'
 		},
-		{ value: 'ringan', emoji: '🚶‍♀️', title: 'Ringan', description: 'Olahraga 1–3x seminggu' },
-		{ value: 'sedang', emoji: '🏃‍♀️', title: 'Sedang', description: 'Olahraga 3–5x seminggu' },
+		{ value: 'ringan', emoji: '🚶', title: 'Ringan', description: 'Olahraga 1-3x seminggu' },
+		{ value: 'sedang', emoji: '🏃', title: 'Sedang', description: 'Olahraga 3-5x seminggu' },
 		{ value: 'aktif', emoji: '💪', title: 'Aktif', description: 'Olahraga hampir tiap hari' }
 	];
 
 	const faseOpsi: { value: Phase; emoji: string; title: string; description: string }[] = [
 		{
 			value: 'cutting',
-			emoji: '📉',
+			emoji: '🔥',
 			title: 'Turunkan berat',
-			description: 'Defisit kalori lembut 15–25%'
+			description: 'Defisit kalori lembut 15â€“25%'
 		},
 		{
 			value: 'maintenance',
-			emoji: '⚖️',
+			emoji: 'âš–ï¸',
 			title: 'Jaga berat',
 			description: 'Makan sesuai kebutuhan'
 		},
-		{ value: 'bulk', emoji: '📈', title: 'Naikkan massa', description: 'Surplus kecil +10%' }
+		{ value: 'bulk', emoji: 'ðŸ“ˆ', title: 'Naikkan massa', description: 'Surplus kecil +10%' }
 	];
 
 	const judul = ['Kenalan dulu', 'Data fisik', 'Seberapa aktif?', 'Fase kamu', 'Rencana kamu'];
@@ -160,7 +160,7 @@
 		try {
 			await simpanProfil(profil);
 			await ambilSettings();
-			showToast('Profil tersimpan. Selamat memulai 💕', 'success');
+			showToast('Profil tersimpan. Selamat memulai ðŸ’•', 'success');
 			await goto(resolve('/profil'));
 		} catch {
 			showToast('Gagal menyimpan. Coba lagi ya.');
@@ -170,7 +170,7 @@
 </script>
 
 <svelte:head>
-	<title>Mulai — PIDIet</title>
+	<title>Mulai - FITTIA</title>
 </svelte:head>
 
 <div class="flex flex-col gap-4 py-4">
@@ -206,7 +206,7 @@
 		<Card className="space-y-4">
 			<Input label="Nama lengkap" bind:value={nama} placeholder="Contoh: Sinta" />
 			<Input label="Mau dipanggil apa?" bind:value={panggilan} placeholder="Contoh: Sayang" />
-			<p class="text-xs text-muted">Aku bakal panggil kamu "{panggilan || 'kamu'}" 💕</p>
+			<p class="text-xs text-muted">Aku bakal panggil kamu "{panggilan || 'kamu'}" ðŸ’•</p>
 		</Card>
 	{:else if step === 2}
 		<Card className="space-y-4">
@@ -294,17 +294,17 @@
 						<p class="font-semibold tabular-nums">{plan.karbo} g</p>
 					</div>
 				</div>
-				<p class="mt-3 text-xs text-muted">Serat {plan.serat} g · Air ±8 gelas</p>
+				<p class="mt-3 text-xs text-muted">Serat {plan.serat} g Â· Air Â±8 gelas</p>
 			</Card>
 
 			<Card className="space-y-2 text-sm">
 				<div class="flex items-center justify-between">
 					<span class="text-muted">BMI sekarang</span>
-					<span class="font-semibold">{plan.bmi} · {plan.bmiKategori.label}</span>
+					<span class="font-semibold">{plan.bmi} Â· {plan.bmiKategori.label}</span>
 				</div>
 				<div class="flex items-center justify-between">
 					<span class="text-muted">BMI target</span>
-					<span class="font-semibold">{plan.bmiTarget} · {plan.bmiTargetKategori.label}</span>
+					<span class="font-semibold">{plan.bmiTarget} Â· {plan.bmiTargetKategori.label}</span>
 				</div>
 				<div class="flex items-center justify-between">
 					<span class="text-muted">Perkiraan turun</span>
@@ -315,7 +315,7 @@
 				<div class="flex items-center justify-between">
 					<span class="text-muted">Estimasi tercapai</span>
 					<span class="font-semibold">
-						{plan.estimasiMinggu ? `±${plan.estimasiMinggu} minggu` : '—'}
+						{plan.estimasiMinggu ? `Â±${plan.estimasiMinggu} minggu` : '-'}
 					</span>
 				</div>
 			</Card>
@@ -326,7 +326,7 @@
 						<ShieldCheck size={18} /> Catatan untukmu
 					</p>
 					{#each plan.peringatan as pesan (pesan)}
-						<p class="text-sm text-muted">• {pesan}</p>
+						<p class="text-sm text-muted">â€¢ {pesan}</p>
 					{/each}
 				</Card>
 			{/if}
@@ -350,10 +350,11 @@
 			{#if step < TOTAL}
 				Lanjut
 			{:else if menyimpan}
-				Menyimpan…
+				Menyimpan...
 			{:else}
 				Simpan & Mulai
 			{/if}
 		</Button>
 	</div>
 </div>
+
