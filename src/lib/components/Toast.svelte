@@ -1,4 +1,4 @@
-<script lang="ts">
+﻿<script lang="ts">
 	import { fly } from 'svelte/transition';
 	import { toast } from '../stores/toast';
 </script>
@@ -14,8 +14,9 @@
 			role="status"
 			aria-live="polite"
 		>
-			<span aria-hidden="true">{$toast.kind === 'success' ? '💕' : '🌸'}</span>
+			<span aria-hidden="true">{$toast.kind === 'success' ? 'ðŸ’•' : 'ðŸŒ¸'}</span>
 			<span>{$toast.message}</span>
 		</div>
 	</div>
 {/if}
+

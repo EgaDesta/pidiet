@@ -1,4 +1,4 @@
-<script lang="ts">
+﻿<script lang="ts">
 	let {
 		value = 0,
 		max = 100,
@@ -14,7 +14,7 @@
 	} = $props();
 
 	const tones = {
-		primary: 'bg-primary-strong',
+		primary: 'bg-primary',
 		success: 'bg-success',
 		warning: 'bg-warning'
 	};
@@ -30,7 +30,7 @@
 		</div>
 	{/if}
 	<div
-		class="w-full overflow-hidden rounded-chip bg-primary-soft"
+		class="w-full overflow-hidden rounded-chip bg-line/70"
 		style="height: {height}px"
 		role="progressbar"
 		aria-valuenow={Math.round(pct)}

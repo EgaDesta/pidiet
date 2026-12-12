@@ -1,4 +1,4 @@
-<script lang="ts">
+﻿<script lang="ts">
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -29,9 +29,10 @@
 	};
 
 	const variants = {
-		primary: 'bg-primary text-white shadow-soft hover:bg-primary-strong active:bg-primary-strong',
-		ghost: 'bg-transparent text-ink border border-line hover:bg-primary-soft/40',
-		soft: 'bg-primary-soft text-primary-strong hover:bg-primary-soft'
+		primary:
+			'bg-primary text-ink shadow-[0_6px_20px_rgba(255,208,0,0.35)] hover:bg-primary-strong active:bg-primary-strong',
+		ghost: 'bg-transparent text-ink border border-line hover:bg-primary-soft/60',
+		soft: 'bg-primary-soft text-ink hover:bg-secondary'
 	};
 
 	let classes = $derived(

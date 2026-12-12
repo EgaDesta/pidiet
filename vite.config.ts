@@ -1,4 +1,4 @@
-import tailwindcss from '@tailwindcss/vite';
+﻿import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
 import vercel from '@sveltejs/adapter-vercel';
 import node from '@sveltejs/adapter-node';
@@ -25,14 +25,14 @@ export default defineConfig({
 				includeAssets: ['favicon.ico', 'logo.svg', 'apple-touch-icon-180x180.png'],
 				manifest: {
 					id: '/',
-					name: 'PIDIet',
-					short_name: 'PIDIet',
+					name: 'FITTIA',
+					short_name: 'FITTIA',
 					description: 'Dietmu, ditemani.',
 					start_url: '/',
 					scope: '/',
 					display: 'standalone',
-					background_color: '#FFFBF9',
-					theme_color: '#E8A0A8',
+					background_color: '#F7F6F2',
+					theme_color: '#FFD000',
 					orientation: 'portrait',
 					lang: 'id',
 					icons: [
@@ -71,3 +71,4 @@ export default defineConfig({
 		]
 	}
 });
+

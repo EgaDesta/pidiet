@@ -1,4 +1,4 @@
-<script lang="ts">
+﻿<script lang="ts">
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -17,8 +17,8 @@
 	class={[
 		'inline-flex h-9 items-center rounded-chip border px-4 text-sm font-medium transition',
 		active
-			? 'border-primary-soft bg-primary-soft text-primary-strong'
-			: 'border-line bg-surface text-muted hover:border-primary-soft'
+			? 'border-primary/30 bg-primary-soft text-ink'
+			: 'border-line bg-surface-2 text-muted hover:border-primary/30'
 	].join(' ')}
 	{onclick}
 >

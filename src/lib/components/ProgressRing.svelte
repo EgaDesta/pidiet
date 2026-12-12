@@ -1,11 +1,11 @@
-<script lang="ts">
+﻿<script lang="ts">
 	import type { Snippet } from 'svelte';
 
 	let {
 		value = 0,
 		max = 100,
 		size = 200,
-		stroke = 16,
+		stroke = 14,
 		children
 	}: {
 		value?: number;
@@ -41,7 +41,7 @@
 			cy={size / 2}
 			r={radius}
 			fill="none"
-			stroke="var(--color-primary-strong)"
+			stroke="var(--color-primary)"
 			stroke-width={stroke}
 			stroke-linecap="round"
 			stroke-dasharray={circumference}

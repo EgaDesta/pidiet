@@ -1,5 +1,5 @@
 {
-	"name": "pidiet",
+	"name": "fittia",
 	"version": "0.0.1",
 	"private": true,
 	"type": "module",
@@ -53,3 +53,4 @@
 		"idb": "^8.0.4"
 	}
 }
+

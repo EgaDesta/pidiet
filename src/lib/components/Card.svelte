@@ -1,4 +1,4 @@
-<script lang="ts">
+﻿<script lang="ts">
 	import type { Snippet } from 'svelte';
 
 	let {
@@ -17,7 +17,7 @@
 <div
 	class={[
 		'rounded-card border shadow-soft',
-		tint ? 'border-primary-soft bg-primary-soft' : 'border-line bg-surface',
+		tint ? 'border-primary/30 bg-primary-soft' : 'border-line bg-surface',
 		padded ? 'p-5' : '',
 		className
 	].join(' ')}

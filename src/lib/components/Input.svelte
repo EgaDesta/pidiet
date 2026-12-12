@@ -12,7 +12,7 @@
 	}: {
 		label?: string;
 		value?: string | number;
-		type?: 'text' | 'number' | 'tel' | 'date';
+		type?: 'text' | 'number' | 'tel' | 'date' | 'time';
 		placeholder?: string;
 		suffix?: string;
 		min?: number;
