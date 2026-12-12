@@ -5,45 +5,130 @@
 	import ProgressBar from '#lib/components/ProgressBar.svelte';
 	import ProgressRing from '#lib/components/ProgressRing.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
-	import { Flame, Plus, Droplets } from '@lucide/svelte';
+	import { Flame, Plus, Utensils, Activity, Droplets } from '@lucide/svelte';
 	import { hitungRencana } from '../lib/engine/target';
 	import type { PlanResult } from '../lib/engine/types';
 	import {
 		ambilExerciseHari,
 		ambilMealHari,
+		ambilPesan,
 		ambilProfil,
 		ambilSemuaMeal,
-		ambilSettings
+		ambilSettings,
+		tandaiPesanDibaca
 	} from '../lib/db/repo';
-	import type { ExerciseLog, MealLog, Profil, Settings } from '../lib/db/schema';
+	import type { ExerciseLog, MealLog, Profil, Settings, Streak } from '../lib/db/schema';
 	import { hitungBudgetHarian } from '../lib/domain/budget';
 	import { totalBakar } from '../lib/domain/exercise';
 	import { totalHari } from '../lib/domain/meal';
-	import { hitungStreak } from '../lib/domain/progress';
-	import { todayKey } from '../lib/utils/date';
+	import { LABEL_SLOT, slotJatuhTempo } from '../lib/domain/pengingat';
+	import { ringkasanPesan, type RingkasanPesan } from '../lib/domain/pesan';
+	import { kirimAlert } from '../lib/services/alert';
+	import {
+		sudahDiingatkan,
+		tandaiDiingatkan,
+		tampilkanNotifikasi
+	} from '../lib/services/notifikasi';
+	import { segarkanStreak } from '../lib/services/streak';
+	import { showToast } from '../lib/stores/toast';
+	import { formatTanggalPendek, todayKey } from '../lib/utils/date';
 
 	let profil = $state<Profil | undefined>(undefined);
 	let settings = $state<Settings | undefined>(undefined);
 	let logs = $state<MealLog[]>([]);
 	let latihan = $state<ExerciseLog[]>([]);
-	let mealDates = $state<string[]>([]);
-	let loading = $state(true);
-
-	onMount(async () => {
-		profil = await ambilProfil();
-		settings = await ambilSettings();
-		if (profil) {
-			const [logHari, latihanHari, semuaMeal] = await Promise.all([
-				ambilMealHari(todayKey()),
-				ambilExerciseHari(todayKey()),
-				ambilSemuaMeal()
-			]);
-			logs = logHari;
-			latihan = latihanHari;
-			mealDates = semuaMeal.map((meal) => meal.tanggal);
-		}
-		loading = false;
+	let pesanSayang = $state<RingkasanPesan>({
+		pesan: null,
+		teks: '',
+		belumDibaca: 0,
+		baru: false
 	});
+	let streak = $state(0);
+	let loading = $state(true);
+	let intervalPengingat: ReturnType<typeof setInterval> | undefined;
+
+	onMount(() => {
+		let aktif = true;
+
+		async function mulai() {
+			try {
+				profil = await ambilProfil();
+				settings = await ambilSettings();
+				if (!profil) return;
+
+				const [logHari, latihanHari, semuaMeal, semuaPesan] = await Promise.all([
+					ambilMealHari(todayKey()),
+					ambilExerciseHari(todayKey()),
+					ambilSemuaMeal(),
+					ambilPesan()
+				]);
+				if (!aktif) return;
+
+				logs = logHari;
+				latihan = latihanHari;
+
+				const hasilStreak = await segarkanStreak(semuaMeal.map((meal) => meal.tanggal));
+				if (!aktif) return;
+
+				streak = hasilStreak.streak.current;
+
+				const ringkasan = ringkasanPesan(semuaPesan, new Date().getHours());
+				pesanSayang = ringkasan;
+				if (ringkasan.pesan && !ringkasan.pesan.readAt) {
+					await tandaiPesanDibaca(ringkasan.pesan.id);
+				}
+
+				if (hasilStreak.putus) await kirimAlertPutus(hasilStreak.streak);
+				if (!aktif) return;
+
+				await cekPengingat();
+				if (!aktif) return;
+
+				intervalPengingat = setInterval(() => {
+					void cekPengingat();
+				}, 60_000);
+			} catch {
+				showToast('Gagal memuat data.');
+			} finally {
+				if (aktif) loading = false;
+			}
+		}
+
+		void mulai();
+
+		return () => {
+			aktif = false;
+			if (intervalPengingat) clearInterval(intervalPengingat);
+		};
+	});
+
+	async function kirimAlertPutus(data: Streak) {
+		if (!data.lastSuccess) return;
+		const kunci = `pidiet:alert-putus:${data.lastSuccess}`;
+		if (sudahDiingatkan(kunci)) return;
+
+		const teks = `Streak ${profil?.panggilan ?? 'pengguna'} putus. Terakhir catat ${formatTanggalPendek(data.lastSuccess)}. Rekor ${data.best} hari.`;
+		if (await kirimAlert('streak', teks)) tandaiDiingatkan(kunci);
+	}
+
+	async function cekPengingat() {
+		if (!settings?.pushEnabled) return;
+
+		const jatuhTempo = slotJatuhTempo(settings.reminder, new Date());
+		if (!jatuhTempo) return;
+
+		const sudahCatat = logs.some((log) => log.waktu === jatuhTempo.slot && log.items.length > 0);
+		if (sudahCatat) return;
+
+		const kunci = `pidiet:pengingat:${todayKey()}:${jatuhTempo.slot}`;
+		if (sudahDiingatkan(kunci)) return;
+
+		const tampil = await tampilkanNotifikasi(
+			`Waktunya ${LABEL_SLOT[jatuhTempo.slot]}`,
+			'Catat dulu yuk, biar streak-mu aman.'
+		);
+		if (tampil) tandaiDiingatkan(kunci);
+	}
 
 	let plan: PlanResult | null = $derived(
 		profil
@@ -68,77 +153,112 @@
 		plan ? hitungBudgetHarian(plan.kalori, burned, settings?.olahragaMenambahBudget ?? false) : 0
 	);
 	let sisa = $derived(budget - konsumsi);
-	let streak = $derived(hitungStreak(mealDates, todayKey()).current);
 </script>
 
 <div class="flex flex-col gap-4 py-4">
 	{#if loading}
-		<p class="py-12 text-center text-sm text-muted">Memuat…</p>
+		<p class="py-12 text-center text-sm text-muted">Memuat...</p>
 	{:else if !profil || !plan}
-		<header>
+		<header class="animate-enter">
 			<p class="text-sm text-muted">Selamat datang</p>
-			<h1 class="font-heading text-2xl font-semibold">Halo 💕</h1>
+			<h1 class="font-heading text-[30px] font-bold text-ink">Halo</h1>
 		</header>
 		<EmptyState
-			emoji="🌸"
+			emoji="✨"
 			title="Kenalan dulu yuk"
 			description="Isi data singkat biar aku bisa hitung target kalori dan makronya buat kamu."
 		>
 			<Button href="/onboarding">Mulai isi profil</Button>
 		</EmptyState>
 	{:else}
-		<header class="flex items-center justify-between gap-3">
+		<header class="flex items-start justify-between gap-3">
 			<div>
-				<p class="text-sm text-muted">Selamat datang kembali</p>
-				<h1 class="font-heading text-2xl font-semibold">Halo, {profil.panggilan} 💕</h1>
+				<p class="text-sm font-medium text-muted">Selamat datang kembali</p>
+				<h1 class="font-heading text-[30px] font-bold text-ink">Halo, {profil.panggilan}</h1>
+				<p class="mt-1 text-sm text-muted">Satu langkah kecil hari ini sudah cukup.</p>
 			</div>
-			<div class="flex items-center gap-2">
+			<div class="flex items-center gap-2 pt-1">
 				<span
-					class="inline-flex items-center gap-1 rounded-chip bg-primary-soft px-3 py-1 text-sm font-semibold text-primary-strong"
+					class="inline-flex items-center gap-1.5 rounded-chip bg-primary px-3 py-1.5 text-sm font-semibold text-ink shadow-[0_4px_14px_rgba(255,208,0,0.35)]"
 				>
-					<Flame size={16} strokeWidth={1.8} />
+					<Flame size={16} strokeWidth={1.8} class="text-ink" />
 					{streak}
 				</span>
-				<span class="h-2.5 w-2.5 rounded-full bg-success" title="Tersimpan" aria-label="Tersimpan"
-				></span>
 			</div>
 		</header>
 
-		<Card className="flex flex-col items-center gap-4 py-6">
-			<ProgressRing value={konsumsi} max={budget} size={208} stroke={16}>
-				<p class="text-sm text-muted">{sisa >= 0 ? 'Sisa hari ini' : 'Lebih dari target'}</p>
-				<p class="font-heading text-4xl font-bold text-ink tabular-nums">{Math.abs(sisa)}</p>
-				<p class="text-sm text-muted">kcal</p>
-			</ProgressRing>
+		<Card tint className="flex flex-col items-center gap-4 py-6 animate-enter">
+			<div style="animation-delay: 90ms" class="animate-pop">
+				<ProgressRing value={konsumsi} max={budget} size={220} stroke={14}>
+					<p class="text-sm text-muted">{sisa >= 0 ? 'Sisa hari ini' : 'Lebih dari target'}</p>
+					<p class="font-heading text-[46px] font-bold leading-none text-ink tabular-nums">
+						{Math.abs(sisa)}
+					</p>
+					<p class="mt-1 text-sm text-muted">kcal</p>
+				</ProgressRing>
+			</div>
 			<p class="text-sm text-muted">{konsumsi} / {budget} kcal · targetmu</p>
 			{#if burned > 0 && settings?.olahragaMenambahBudget}
 				<p class="text-xs font-medium text-success">+{burned} kcal dari olahraga hari ini</p>
 			{/if}
 		</Card>
 
-		<Card className="space-y-3">
-			<div class="flex items-center justify-between">
-				<p class="text-sm font-medium text-ink">Protein</p>
-				<p class="text-sm font-semibold text-primary-strong tabular-nums">
-					{protein} / {plan.protein} g
-				</p>
-			</div>
-			<ProgressBar value={protein} max={plan.protein} tone="success" />
-			<p class="text-xs text-muted">Nanti tambah telur ya, biar kuat 💪</p>
-		</Card>
-
-		<Card tint className="space-y-1">
-			<p class="text-xs font-semibold tracking-wide text-primary-strong uppercase">
-				Pesan dari Sayang
-			</p>
-			<p class="text-ink">"Semangat hari ini ya sayang, aku bangga sama kamu 💕"</p>
-		</Card>
-
-		<div class="flex flex-col gap-2">
-			<Button full href="/makan"><Plus size={20} /> Catat Makan</Button>
-			<Button full variant="ghost" href="/olahraga"><Droplets size={20} /> Catat Olahraga</Button>
+		<div class="grid grid-cols-3 gap-3">
+			<Card padded={false} className="p-3 animate-enter" >
+				<div style="animation-delay:120ms">
+					<div class="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-primary-soft text-ink"><Utensils size={16} /></div>
+					<p class="text-[11px] text-muted">Makan</p>
+					<p class="text-sm font-semibold text-ink tabular-nums">{konsumsi}</p>
+				</div>
+			</Card>
+			<Card padded={false} className="p-3 animate-enter">
+				<div style="animation-delay:150ms">
+					<div class="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-primary-soft text-ink"><Activity size={16} /></div>
+					<p class="text-[11px] text-muted">Terbakar</p>
+					<p class="text-sm font-semibold text-ink tabular-nums">{burned}</p>
+				</div>
+			</Card>
+			<Card padded={false} className="p-3 animate-enter">
+				<div style="animation-delay:180ms">
+					<div class="mb-2 flex h-9 w-9 items-center justify-center rounded-full bg-primary-soft text-ink"><Droplets size={16} /></div>
+					<p class="text-[11px] text-muted">Protein</p>
+					<p class="text-sm font-semibold text-ink tabular-nums">{protein}g</p>
+				</div>
+			</Card>
 		</div>
 
-		<p class="px-2 text-center text-sm text-muted">Kamu hebat hari ini. Aku bangga sama kamu 💖</p>
+		<Card className="space-y-3 animate-enter">
+			<div style="animation-delay: 210ms">
+				<div class="mb-3 flex items-center justify-between">
+					<p class="text-sm font-medium text-ink">Protein</p>
+					<p class="text-sm font-semibold text-ink tabular-nums">{protein} / {plan.protein} g</p>
+				</div>
+				<ProgressBar value={protein} max={plan.protein} tone={protein >= plan.protein ? 'success' : 'primary'} />
+				<p class="mt-3 text-xs text-muted">Nanti tambah telur ya, biar kuat.</p>
+			</div>
+		</Card>
+
+		<Card tint className="space-y-1.5 animate-enter border-primary/25">
+			<div style="animation-delay: 240ms">
+				<div class="flex items-center justify-between gap-2">
+					<p class="text-xs font-semibold tracking-wide text-ink/70 uppercase">Pesan dari Desta</p>
+					{#if pesanSayang.baru}
+						<span class="rounded-chip bg-primary px-2 py-0.5 text-[10px] font-semibold text-ink">
+							Baru
+						</span>
+					{/if}
+				</div>
+				<p class="mt-1.5 text-ink">"{pesanSayang.teks}"</p>
+				{#if pesanSayang.belumDibaca > 1}
+					<p class="mt-1 text-[11px] text-muted">+{pesanSayang.belumDibaca - 1} pesan lain</p>
+				{/if}
+			</div>
+		</Card>
+
+		<div class="animate-enter" style="animation-delay: 280ms">
+			<Button full href="/makan"><Plus size={20} /> Catat Makan</Button>
+		</div>
+
+		<p class="px-2 text-center text-sm text-muted animate-fade" style="animation-delay: 320ms">Kamu hebat hari ini.</p>
 	{/if}
 </div>
