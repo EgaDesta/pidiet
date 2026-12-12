@@ -4,11 +4,14 @@ import type {
 	ExerciseLog,
 	FotoLog,
 	MealLog,
+	Message,
 	Profil,
 	Settings,
+	Streak,
 	UkurLog,
 	WaktuMakan
 } from './schema';
+import { buatId } from '../utils/id';
 
 export async function ambilProfil(): Promise<Profil | undefined> {
 	const db = await getDb();
@@ -143,4 +146,48 @@ export async function simpanFoto(log: FotoLog): Promise<void> {
 export async function hapusFoto(id: string): Promise<void> {
 	const db = await getDb();
 	await db.delete('fotoLog', id);
+}
+
+export async function ambilPesan(): Promise<Message[]> {
+	const db = await getDb();
+	const semua = await db.getAllFromIndex('messages', 'by-created');
+	return semua.slice().reverse();
+}
+
+export async function kirimPesan(
+	body: string,
+	fromRole: Message['fromRole'] = 'admin'
+): Promise<Message> {
+	const pesan: Message = {
+		id: buatId('pesan'),
+		fromRole,
+		body: body.trim(),
+		createdAt: new Date().toISOString(),
+		readAt: null
+	};
+	const db = await getDb();
+	await db.put('messages', pesan);
+	return pesan;
+}
+
+export async function tandaiPesanDibaca(id: string): Promise<void> {
+	const db = await getDb();
+	const pesan = await db.get('messages', id);
+	if (!pesan || pesan.readAt) return;
+	await db.put('messages', { ...pesan, readAt: new Date().toISOString() });
+}
+
+export async function hapusPesan(id: string): Promise<void> {
+	const db = await getDb();
+	await db.delete('messages', id);
+}
+
+export async function ambilStreak(): Promise<Streak | undefined> {
+	const db = await getDb();
+	return db.get('streak', 'streak');
+}
+
+export async function simpanStreak(streak: Streak): Promise<void> {
+	const db = await getDb();
+	await db.put('streak', streak);
 }
