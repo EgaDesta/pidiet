@@ -26,6 +26,8 @@
 	import { buatId } from '../../lib/utils/id';
 	import { kompresGambar } from '../../lib/utils/image';
 	import { showToast } from '../../lib/stores/toast';
+	import { kirimAlert, kirimAlertFoto } from '../../lib/services/alert';
+
 
 	let profil = $state<Profil | undefined>(undefined);
 	let loading = $state(true);
@@ -137,6 +139,8 @@
 		await muatSemua();
 		beratSheet = false;
 		showToast('Berat badan tersimpan', 'success');
+		const delta = profil ? (log.bb - profil.bbAwal).toFixed(1) : null;
+		void kirimAlert('weight', `Update berat (${log.tanggal})\nBerat: ${log.bb} kg${delta ? ` (selisih dari awal: ${delta} kg)` : ''}${profil ? `\nTarget: ${profil.bbTarget} kg` : ''}`);
 	}
 
 	async function hapusBerat(id: string) {
@@ -175,6 +179,22 @@
 		await muatSemua();
 		ukurSheet = false;
 		showToast('Ukuran tubuh tersimpan', 'success');
+		const parts = [log.pinggang && `pinggang ${log.pinggang}cm`, log.pinggul && `pinggul ${log.pinggul}cm`, log.lengan && `lengan ${log.lengan}cm`, log.paha && `paha ${log.paha}cm`].filter(Boolean).join(', ');
+		void kirimAlert('weight', `Update ukuran tubuh (${log.tanggal})\n${parts}`);
+	}
+
+	async function unggahFotoProgres(blob: Blob, id: string, tanggal: string): Promise<string | undefined> {
+		try {
+			const fd = new FormData();
+			fd.set('foto', blob, `${id}.jpg`);
+			fd.set('id', id);
+			fd.set('tanggal', tanggal);
+			const r = await fetch('/api/foto', { method: 'POST', body: fd });
+			const d = await r.json().catch(() => null);
+			return r.ok && d?.ok ? (d.path as string) : undefined;
+		} catch {
+			return undefined;
+		}
 	}
 
 	async function pilihFoto(event: Event) {
@@ -184,15 +204,20 @@
 		if (!file) return;
 		try {
 			const blob = await kompresGambar(file);
+			const id = buatId('foto');
+			const tanggal = todayKey();
+			const storagePath = await unggahFotoProgres(blob, id, tanggal);
 			await simpanFoto({
-				id: buatId('foto'),
-				tanggal: todayKey(),
+				id,
+				tanggal,
 				blob,
 				synced: false,
+				storagePath,
 				updatedAt: new Date().toISOString()
 			});
 			await muatSemua();
 			showToast('Foto progres tersimpan', 'success');
+			void kirimAlertFoto('photo', `Update foto progres (${tanggal})`, blob, 'progres.jpg');
 		} catch {
 			showToast('Gagal menyimpan foto.');
 		}
@@ -218,7 +243,7 @@
 			<h1 class="font-heading text-2xl font-semibold">Progres</h1>
 		</header>
 		<EmptyState
-			emoji="📈"
+			emoji="🌱"
 			title="Isi profil dulu yuk"
 			description="Setelah profil terisi, berat, ukuran tubuh, dan foto progres bisa dicatat di sini."
 		>
@@ -356,7 +381,7 @@
 						</div>
 					{/each}
 				</div>
-				<p class="text-[11px] text-muted">Foto disimpan lokal di perangkatmu.</p>
+				<p class="text-[11px] text-muted">Foto disimpan.</p>
 			{:else}
 				<p class="text-sm text-muted">Belum ada foto. Tambahkan untuk melihat perubahanmu.</p>
 			{/if}

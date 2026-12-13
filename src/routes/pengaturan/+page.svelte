@@ -1,16 +1,14 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { Bell, ChevronRight, MessageCircle, Moon, Send, Sun, UserRound } from '@lucide/svelte';
+	import { Bell, ChevronRight, MessageCircle, Moon, Sun, UserRound } from '@lucide/svelte';
 	import { resolve } from '$app/paths';
 	import Button from '#lib/components/Button.svelte';
 	import Card from '#lib/components/Card.svelte';
 	import EmptyState from '#lib/components/EmptyState.svelte';
 	import Input from '#lib/components/Input.svelte';
-	import Textarea from '#lib/components/Textarea.svelte';
 	import { ambilSettings, simpanSettings } from '../../lib/db/repo';
 	import type { Settings } from '../../lib/db/schema';
 	import type { SlotMakan } from '../../lib/domain/pengingat';
-	import { kirimAlert } from '../../lib/services/alert';
 	import {
 		alasanNotif,
 		mintaIzinNotifikasi,
@@ -31,8 +29,7 @@
 	let pushAktif = $state(false);
 	let didukung = $state(false);
 	let loading = $state(true);
-	let pesan = $state('');
-	let mengirim = $state(false);
+
 
 	onMount(async () => {
 		try {
@@ -103,24 +100,8 @@ if (tampil) {
 } else {
 	showToast('Notifikasi belum bisa ditampilkan. Coba izinkan notifikasi dulu.', 'info');
 }
-	}
+}
 
-	async function kirimPesanSayang(event: SubmitEvent) {
-		event.preventDefault();
-		const teks = pesan.trim();
-		if (!teks || mengirim) return;
-
-		mengirim = true;
-		const terkirim = await kirimAlert('feedback', teks);
-		mengirim = false;
-
-		if (terkirim) {
-			pesan = '';
-			showToast('Pesan terkirim ke Sayang', 'success');
-		} else {
-			showToast('Belum terkirim, coba lagi ya.');
-		}
-	}
 </script>
 
 <svelte:head>
@@ -135,12 +116,10 @@ if (tampil) {
 		<p class="py-12 text-center text-sm text-muted">Memuat pengaturan...</p>
 	{:else if settings}
 		<div class="mt-4 flex flex-col gap-4">
-			<a
-				href={resolve('/profil')}
+			<a href={resolve('/profil')}
 				class="flex items-center gap-3 rounded-card border border-line bg-surface p-4 shadow-soft"
 			>
-				<span
-					class="flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft text-ink"
+				<span class="flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft text-ink"
 				>
 					<UserRound size={22} />
 				</span>
@@ -151,8 +130,7 @@ if (tampil) {
 				<ChevronRight size={18} class="text-muted" />
 			</a>
 
-			<a
-				href={resolve('/admin')}
+			<!-- <a href={resolve('/admin')}
 				class="flex items-center gap-3 rounded-card border border-line bg-surface p-4 shadow-soft"
 			>
 				<span
@@ -161,10 +139,26 @@ if (tampil) {
 					<MessageCircle size={22} />
 				</span>
 				<span class="flex-1">
-					<span class="block font-semibold text-ink">Dashboard pesan (lokal)</span>
+					<span class="block font-semibold text-ink">Dashboard pesan (kamu)</span>
 					<span class="block text-xs text-muted">
-						Tulis pesan untuk Beranda. Hanya perangkat ini.
+						Lihat & kirim pesan; balasanmu muncul di Beranda pacar.
 					</span>
+				</span>
+				<ChevronRight size={18} class="text-muted" />
+			</a> -->
+
+			<a
+				href={resolve('/pesan')}
+				class="flex items-center gap-3 rounded-card border border-line bg-surface p-4 shadow-soft"
+			>
+				<span
+					class="flex h-11 w-11 items-center justify-center rounded-full bg-primary-soft text-ink"
+				>
+					<MessageCircle size={22} />
+				</span>
+				<span class="flex-1">
+					<span class="block font-semibold text-ink">Pesan untuk Desta</span>
+					<span class="block text-xs text-muted">Tulis pesan ke Desta.</span>
 				</span>
 				<ChevronRight size={18} class="text-muted" />
 			</a>
@@ -248,28 +242,6 @@ if (tampil) {
 				<Button full variant="ghost" onclick={tesPengingat} disabled={!didukung}>
 					Tes notifikasi
 				</Button>
-			</Card>
-
-			<Card className="space-y-3">
-				<div class="flex items-center gap-2">
-					<MessageCircle size={18} class="text-primary-strong" />
-					<p class="font-semibold text-ink">Pesan untuk Sayang</p>
-				</div>
-				<form class="space-y-3" onsubmit={kirimPesanSayang}>
-					<Textarea
-						label="Tulis pesan"
-						bind:value={pesan}
-						placeholder="Cerita sedikit tentang harimu..."
-						maxlength={500}
-					/>
-					<Button type="submit" full disabled={mengirim || pesan.trim().length === 0}>
-						<Send size={16} />
-						{mengirim ? 'Mengirim...' : 'Kirim pesan'}
-					</Button>
-				</form>
-				<p class="text-[11px] text-muted">
-					Pesan dikirim lewat Discord dan tidak disimpan di perangkat ini.
-				</p>
 			</Card>
 
 			<Card padded={false}>

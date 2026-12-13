@@ -9,8 +9,11 @@
 
 	let { children }: LayoutProps = $props();
 
+	const isChat = $derived(page.url.pathname.startsWith('/pesan'));
 	let showNav = $derived(
-		!page.url.pathname.startsWith('/onboarding') && !page.url.pathname.startsWith('/admin')
+		!page.url.pathname.startsWith('/onboarding') &&
+			!page.url.pathname.startsWith('/admin') &&
+			!isChat
 	);
 
 	onMount(() => {
@@ -33,7 +36,14 @@
 
 <div class="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-bg">
 	{#key page.url.pathname}
-		<main class={['flex-1 px-5 pt-safe animate-enter', showNav ? 'pb-28' : 'pb-8'].join(' ')}>
+		<main
+			class={[
+				'flex-1 animate-enter',
+				isChat
+					? 'flex min-h-0 flex-col overflow-hidden pt-safe'
+					: `px-5 pt-safe ${showNav ? 'pb-28' : 'pb-8'}`
+			].join(' ')}
+		>
 			{@render children()}
 		</main>
 	{/key}
