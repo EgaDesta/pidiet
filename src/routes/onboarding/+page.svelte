@@ -49,8 +49,10 @@
 			description: 'Kerja duduk, sedikit olahraga'
 		},
 		{ value: 'ringan', emoji: '🚶', title: 'Ringan', description: 'Olahraga 1-3x seminggu' },
-		{ value: 'sedang', emoji: '🏃', title: 'Sedang', description: 'Olahraga 3-5x seminggu' },
-		{ value: 'aktif', emoji: '💪', title: 'Aktif', description: 'Olahraga hampir tiap hari' }
+		{ value: 'sedang', emoji: '🏃',
+			title: 'Sedang', description: 'Olahraga 3-5x seminggu' },
+		{ value: 'aktif', emoji: '💪',
+			title: 'Aktif', description: 'Olahraga hampir tiap hari' }
 	];
 
 	const faseOpsi: { value: Phase; emoji: string; title: string; description: string }[] = [
@@ -66,7 +68,8 @@
 			title: 'Jaga berat',
 			description: 'Makan sesuai kebutuhan'
 		},
-		{ value: 'bulk', emoji: '📈', title: 'Naikkan massa', description: 'Surplus kecil +10%' }
+		{ value: 'bulk', emoji: '📈',
+			title: 'Naikkan massa', description: 'Surplus kecil +10%' }
 	];
 
 	const judul = ['Kenalan dulu', 'Data fisik', 'Seberapa aktif?', 'Fase kamu', 'Rencana kamu'];
