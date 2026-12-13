@@ -1,4 +1,4 @@
-<script lang="ts">
+﻿<script lang="ts">
 	import { onMount } from 'svelte';
 	import Card from '#lib/components/Card.svelte';
 	import Button from '#lib/components/Button.svelte';
@@ -23,7 +23,7 @@
 	import { totalHari } from '../lib/domain/meal';
 	import { LABEL_SLOT, slotJatuhTempo } from '../lib/domain/pengingat';
 	import { ringkasanPesan, type RingkasanPesan } from '../lib/domain/pesan';
-	import { kirimAlert } from '../lib/services/alert';
+
 	import {
 		sudahDiingatkan,
 		tandaiDiingatkan,
@@ -32,6 +32,10 @@
 	import { segarkanStreak } from '../lib/services/streak';
 	import { showToast } from '../lib/stores/toast';
 	import { formatTanggalPendek, todayKey } from '../lib/utils/date';
+	import { kirimAlert } from '../lib/services/alert';
+	import { tarikPesanDariServer } from '../lib/services/sync';
+	import { formatRingkasanHarian } from '../lib/domain/summary';
+	import { ambilBbLog, ambilStreak, simpanSettings } from '../lib/db/repo';
 
 	let profil = $state<Profil | undefined>(undefined);
 	let settings = $state<Settings | undefined>(undefined);
@@ -78,7 +82,11 @@
 					setTimeout(() => (streakNaik = false), 1400);
 				}
 
-				const ringkasan = ringkasanPesan(semuaPesan, new Date().getHours());
+				// tarik pesan dari server (Discord bot / Supabase) lalu fallback lokal
+				await tarikPesanDariServer();
+				const pesanTerbaru = await ambilPesan();
+				const inbox = pesanTerbaru.filter((p) => p.fromRole !== 'user');
+				const ringkasan = ringkasanPesan(inbox, new Date().getHours());
 				pesanSayang = ringkasan;
 				if (ringkasan.pesan && !ringkasan.pesan.readAt) {
 					await tandaiPesanDibaca(ringkasan.pesan.id);
@@ -92,6 +100,7 @@
 
 				intervalPengingat = setInterval(() => {
 					void cekPengingat();
+				void kirimRingkasanHarianOtomatis();
 				}, 60_000);
 			} catch {
 				showToast('Gagal memuat data.');
@@ -115,6 +124,36 @@
 
 		const teks = `Streak ${profil?.panggilan ?? 'pengguna'} putus. Terakhir catat ${formatTanggalPendek(data.lastSuccess)}. Rekor ${data.best} hari.`;
 		if (await kirimAlert('streak', teks)) tandaiDiingatkan(kunci);
+	}
+
+	async function kirimRingkasanHarianOtomatis() {
+		const tgl = todayKey();
+		if (settings?.dailySummaryDate === tgl) return;
+		try {
+			const [meals, exercises, bbLogs, streakRow] = await Promise.all([
+				ambilMealHari(tgl),
+				ambilExerciseHari(tgl),
+				ambilBbLog(),
+				ambilStreak()
+			]);
+			const bb = [...bbLogs].sort((a, b) => b.tanggal.localeCompare(a.tanggal))[0] ?? null;
+			const teks = formatRingkasanHarian({
+				tanggal: tgl,
+				nama: profil?.panggilan ?? profil?.nama,
+				meals,
+				exercises,
+				bb,
+				streak: streakRow ?? null,
+				targetKalori: plan?.kalori
+			});
+			const ok = await kirimAlert('daily', teks);
+			if (ok && settings) {
+				settings.dailySummaryDate = tgl;
+				await simpanSettings(settings);
+			}
+		} catch {
+			// diamkan, jangan ganggu UX
+		}
 	}
 
 	async function cekPengingat() {
@@ -170,7 +209,7 @@
 			<h1 class="font-heading text-[30px] font-bold text-ink">Halo</h1>
 		</header>
 		<EmptyState
-			emoji="✨"
+			emoji="âœ¨"
 			title="Kenalan dulu yuk"
 			description="Isi data singkat biar aku bisa hitung target kalori dan makronya buat kamu."
 		>
@@ -203,7 +242,7 @@
 					<p class="mt-1 text-sm text-muted">kcal</p>
 				</ProgressRing>
 			</div>
-			<p class="text-sm text-muted">{konsumsi} / {budget} kcal · targetmu</p>
+			<p class="text-sm text-muted">{konsumsi} / {budget} kcal Â· targetmu</p>
 			{#if burned > 0 && settings?.olahragaMenambahBudget}
 				<p class="text-xs font-medium text-success">+{burned} kcal dari olahraga hari ini</p>
 			{/if}
@@ -268,3 +307,4 @@
 		<p class="px-2 text-center text-sm text-muted animate-fade" style="animation-delay: 320ms">Kamu hebat hari ini.</p>
 	{/if}
 </div>
+

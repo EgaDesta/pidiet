@@ -31,13 +31,15 @@
 	import type { PlanResult } from '../../lib/engine/types';
 	import { geserTanggal, todayKey } from '../../lib/utils/date';
 	import { showToast } from '../../lib/stores/toast';
+	import { kirimAlert } from '../../lib/services/alert';
+	import { mintaResepAI, type ResepItem } from '../../lib/services/resep';
 
 		const WAKTU: { key: WaktuMakan; label: string; emoji: string }[] = [
-		{ key: 'sarapan', label: 'Sarapan', emoji: '🌅' },
+		{ key: 'sarapan', label: 'Sarapan', emoji: '🍳' },
 		{ key: 'snack_pagi', label: 'Snack pagi', emoji: '🍎' },
-		{ key: 'makan_siang', label: 'Makan siang', emoji: '🍽️' },
+		{ key: 'makan_siang', label: 'Makan siang', emoji: '🍱' },
 		{ key: 'snack_sore', label: 'Snack sore', emoji: '🥨' },
-		{ key: 'makan_malam', label: 'Makan malam', emoji: '🌙' }
+		{ key: 'makan_malam', label: 'Makan malam', emoji: '🍽️' }
 	];
 
 	const KATEGORI: { value: 'semua' | FoodCategory; label: string }[] = [
@@ -90,6 +92,9 @@
 	] as const;
 
 	let checklist = $state<Record<string, boolean>>({});
+	let resepAI = $state<ResepItem[]>([]);
+	let loadingResep = $state(false);
+	let resepError = $state('');
 
 	function qty(gramPerHari: number): string {
 		const total = gramPerHari * faktorPeriode[periode];
@@ -97,6 +102,28 @@
 		return total + ' g';
 	}
 	function toggleBelanja(nama: string) { checklist[nama] = !checklist[nama]; }
+
+	function bahanDipilih(): string[] {
+		return BELANJA_DASAR.filter((b) => checklist[b.nama]).map((b) => b.nama);
+	}
+
+	async function mintaResep() {
+		const bahan = bahanDipilih();
+		if (bahan.length === 0) {
+			showToast('Pilih dulu bahan yang kamu punya.');
+			return;
+		}
+		loadingResep = true;
+		resepError = '';
+		const res = await mintaResepAI({ bahan, targetKalori: plan?.kalori });
+		loadingResep = false;
+		if (res.ok && res.resep?.length) {
+			resepAI = res.resep;
+		} else {
+			resepError = res.error ?? 'Gagal mengambil saran AI.';
+			showToast(resepError);
+		}
+	}
 	let manual = $state({
 		nama: '',
 		porsi: '100',
@@ -262,9 +289,13 @@
 		if (index === null) items.push(item);
 		else items[index] = item;
 		await simpanMeal(susunLog(activeWaktu, items));
-		await muat(tanggal);
+		const logsBaru = await ambilMealHari(tanggal);
+		logs = logsBaru;
 		tutupSheet();
 		showToast(index === null ? `${item.nama} ditambahkan` : 'Catatan diperbarui', 'success');
+		const t = totalHari(logsBaru);
+		const sisaNow = budget - t.kalori;
+		void kirimAlert('meal', `Update makan (${slotAktif?.label ?? activeWaktu}, ${tanggal})\n+ ${item.nama} (${item.kalori} kcal)\nTotal hari ini: ${t.kalori} kcal (P ${t.protein}g K ${t.karbo}g L ${t.lemak}g)\nSisa: ${sisaNow} kcal`);
 	}
 
 	function tambahFood() {
@@ -376,7 +407,46 @@
 						</div>
 					{/each}
 				</div>
-				<p class="text-[11px] text-muted">Saran ini dibuat otomatis (offline) dari bahan dasar & kebutuhanmu. Tetap bisa pilih/catat makanan sendiri di tab "Catat makan".</p>
+				<div class="border-t border-line/70 pt-3">
+					<div class="flex items-center justify-between gap-2">
+						<div>
+							<p class="text-sm font-semibold text-ink">Saran resep AI (Groq)</p>
+							<p class="text-[11px] text-muted">Pilih bahan yang kamu punya, lalu minta ide resep.</p>
+						</div>
+						<Button variant="soft" onclick={mintaResep} disabled={loadingResep}>
+							{loadingResep ? 'Meminta...' : 'Minta resep'}
+						</Button>
+					</div>
+					{#if resepError}
+						<p class="mt-2 text-[11px] text-muted">{resepError} (pakai rekomendasi lokal di atas ya.)</p>
+					{/if}
+					{#if resepAI.length > 0}
+						<div class="mt-3 grid gap-2">
+							{#each resepAI as r (r.nama)}
+								<div class="rounded-[16px] border border-primary/20 bg-surface p-3">
+									<div class="flex items-start justify-between gap-2">
+										<p class="text-sm font-semibold text-ink">{r.nama}</p>
+										{#if r.kalori}
+											<span class="rounded-chip bg-primary-soft px-2 py-0.5 text-[10px] font-semibold text-ink">{r.kalori} kcal</span>
+										{/if}
+									</div>
+									{#if r.bahan?.length}
+										<p class="mt-1 text-xs text-muted"><span class="font-medium text-ink">Bahan:</span> {r.bahan.join(', ')}</p>
+									{/if}
+									{#if r.langkah?.length}
+										<ol class="mt-1 list-decimal pl-4 text-xs text-muted">
+											{#each r.langkah.slice(0,4) as step}
+												<li>{step}</li>
+											{/each}
+										</ol>
+									{/if}
+									<p class="mt-1 text-[11px] text-primary-strong">{r.kenapa}</p>
+								</div>
+							{/each}
+						</div>
+					{/if}
+				</div>
+				<p class="text-[11px] text-muted">Saran AI opsional (butuh internet & GROQ_API_KEY di server). Default tetap offline.</p>
 			</Card>
 		{:else}
 		<DateNav

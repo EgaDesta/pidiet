@@ -22,6 +22,7 @@
 	import { geserTanggal, todayKey } from '../../lib/utils/date';
 	import { buatId } from '../../lib/utils/id';
 	import { showToast } from '../../lib/stores/toast';
+	import { kirimAlert } from '../../lib/services/alert';
 
 	const CARDIO = MET_AKTIVITAS.filter((a) => a.key !== 'beban');
 
@@ -166,6 +167,7 @@
 		await muat(tanggal);
 		sheetOpen = false;
 		showToast(editId ? 'Latihan diperbarui' : 'Latihan dicatat', 'success');
+		void kirimAlert('exercise', `Update olahraga (${tanggal})\n${log.aktivitas} ${log.durasiMenit} menit · ${log.kalori} kcal${log.tipe==='beban' && log.sets ? ` · ${log.sets}x${log.reps} ${log.beban ?? 0}kg` : ''}\nTotal terbakar hari ini: ${totalBakar(logs)} kcal`);
 	}
 
 	async function hapus(log: ExerciseLog) {
@@ -279,7 +281,7 @@
 			<Card padded={false}>
 				<EmptyState
 					emoji="🏃"
-					title="Belum ada olahraga"
+				title="Belum ada olahraga"
 					description="Catat jalan, lari, sepeda, atau latihan beban hari ini."
 				/>
 			</Card>
