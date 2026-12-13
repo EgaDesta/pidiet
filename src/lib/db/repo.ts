@@ -45,6 +45,7 @@ export function buatSettingsDefault(): Settings {
 		},
 		pushEnabled: false,
 		olahragaMenambahBudget: true,
+		dailySummaryDate: null,
 		syncEnabled: false,
 		syncMeta: {
 			lastSync: null,
@@ -57,7 +58,14 @@ export function buatSettingsDefault(): Settings {
 export async function ambilSettings(): Promise<Settings> {
 	const db = await getDb();
 	const existing = await db.get('settings', 'settings');
-	if (existing) return existing;
+	if (existing) {
+		// migrasi ringan untuk field baru
+		const merged: Settings = { ...buatSettingsDefault(), ...existing, syncMeta: { ...buatSettingsDefault().syncMeta, ...existing.syncMeta } };
+		if (merged.dailySummaryDate !== existing.dailySummaryDate) {
+			await db.put('settings', merged);
+		}
+		return merged;
+	}
 	const defaults = buatSettingsDefault();
 	await db.put('settings', defaults);
 	return defaults;
@@ -168,6 +176,11 @@ export async function kirimPesan(
 	const db = await getDb();
 	await db.put('messages', pesan);
 	return pesan;
+}
+
+export async function simpanPesan(pesan: Message): Promise<void> {
+	const db = await getDb();
+	await db.put('messages', pesan);
 }
 
 export async function tandaiPesanDibaca(id: string): Promise<void> {

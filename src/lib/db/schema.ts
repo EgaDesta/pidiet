@@ -114,6 +114,7 @@ export interface Settings {
 	reminder: ReminderSettings;
 	pushEnabled: boolean;
 	olahragaMenambahBudget: boolean;
+	dailySummaryDate: string | null;
 	syncEnabled: boolean;
 	syncMeta: {
 		lastSync: string | null;
@@ -124,7 +125,7 @@ export interface Settings {
 
 export interface Message {
 	id: string;
-	fromRole: 'admin' | 'system';
+	fromRole: 'admin' | 'system' | 'discord' | 'user';
 	body: string;
 	createdAt: string;
 	readAt: string | null;
