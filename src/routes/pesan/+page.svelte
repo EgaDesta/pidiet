@@ -5,12 +5,18 @@
 	import { ambilPesan, kirimPesan, tandaiPesanDibaca } from '../../lib/db/repo';
 	import type { Message } from '../../lib/db/schema';
 	import { kirimAlert } from '../../lib/services/alert';
-	import { kirimPesanKeServer, tarikPesanDariServer } from '../../lib/services/sync';
+	import {
+		diagnosaServerPesan,
+		kirimPesanKeServer,
+		tarikPesanDariServer
+	} from '../../lib/services/sync';
 	import { showToast } from '../../lib/stores/toast';
 
 	let pesanList = $state<Message[]>([]);
 	let body = $state('');
-	let mengirim = $state(false);
+	let memproses = $state(false);
+	let antrean: string[] = [];
+	let serverHint = $state('');
 	let loading = $state(true);
 	let threadEl = $state<HTMLDivElement | null>(null);
 	let textareaEl = $state<HTMLTextAreaElement | null>(null);
@@ -28,6 +34,7 @@
 	});
 
 	async function muatAwal() {
+		void cekServerDiagnosa();
 		try {
 			await tarikPesanDariServer().catch(() => []);
 			pesanList = await ambilPesan();
@@ -38,6 +45,18 @@
 			loading = false;
 			await tick();
 			scrollKeBawah();
+		}
+	}
+
+	async function cekServerDiagnosa() {
+		const d = await diagnosaServerPesan();
+		if (!d.ok) {
+			serverHint = `Pesan dari server gagal dimuat: ${d.error ?? 'tidak diketahui'}. Cek env Supabase di server.`;
+		} else if (d.keyMode === 'anon' && (d.jumlah ?? 0) === 0) {
+			serverHint =
+				'Server memakai anon key sehingga tidak bisa membaca pesan. Set SUPABASE_SERVICE_ROLE_KEY di server lalu redeploy.';
+		} else {
+			serverHint = '';
 		}
 	}
 
@@ -105,24 +124,46 @@
 	async function kirim(event: SubmitEvent) {
 		event.preventDefault();
 		const isi = body.trim();
-		if (!isi || mengirim) return;
-		mengirim = true;
+		if (!isi) return;
+		// Kosongkan input segera supaya pesan berikutnya tidak tertelan.
+		body = '';
+		await tick();
+		aturTinggi();
+		antrean.push(isi);
+		void prosesAntrean();
+	}
+
+	async function prosesAntrean() {
+		if (memproses) return;
+		memproses = true;
+		let gagalServer = 0;
+		let gagalDiscord = 0;
 		try {
-			await kirimPesan(isi, 'user');
-			const terkirimServer = await kirimPesanKeServer(isi, 'user');
-			const terkirimDiscord = await kirimAlert('chat', isi);
-			body = '';
-			pesanList = await ambilPesan();
-			await tick();
-			aturTinggi();
-			scrollKeBawah();
-			if (!terkirimServer && !terkirimDiscord) {
-				showToast('Tersimpan lokal (server/Discord belum tersambung)', 'info');
+			while (antrean.length > 0) {
+				const isi = antrean.shift();
+				if (!isi) continue;
+				try {
+					await kirimPesan(isi, 'user');
+				} catch {
+					// tetap coba kirim ke server/Discord walau lokal gagal
+				}
+				const okServer = await kirimPesanKeServer(isi, 'user');
+				const okDiscord = await kirimAlert('chat', isi);
+				if (!okServer) gagalServer++;
+				if (!okDiscord) gagalDiscord++;
+				pesanList = await ambilPesan();
+				await tick();
+				scrollKeBawah();
+				// beri jeda agar tidak kena rate limit webhook Discord
+				if (antrean.length > 0) await new Promise((r) => setTimeout(r, 400));
 			}
-		} catch {
-			showToast('Gagal mengirim pesan.');
 		} finally {
-			mengirim = false;
+			memproses = false;
+		}
+		if (gagalServer > 0 && gagalDiscord > 0) {
+			showToast('Tersimpan lokal (server/Discord belum tersambung)', 'info');
+		} else if (gagalServer > 0) {
+			showToast('Terkirim ke Discord, tapi belum tersimpan di server.', 'info');
 		}
 	}
 </script>
@@ -152,6 +193,12 @@
 			<p class="truncate text-[11px] leading-tight text-muted">Pesanmu tampil di Discord-nya</p>
 		</div>
 	</header>
+
+	{#if serverHint}
+		<p class="shrink-0 border-b border-line/70 bg-primary-soft/70 px-3 py-2 text-[11px] leading-snug text-ink">
+			{serverHint}
+		</p>
+	{/if}
 
 	<div
 		bind:this={threadEl}
@@ -230,7 +277,7 @@
 		</label>
 		<button
 			type="submit"
-			disabled={mengirim || body.trim().length === 0}
+			disabled={body.trim().length === 0}
 			class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary text-ink shadow-[0_6px_18px_rgba(255,208,0,0.45)] transition active:scale-95 disabled:opacity-40 disabled:shadow-none"
 			aria-label="Kirim pesan"
 		>

@@ -5,6 +5,34 @@ import type { RequestHandler } from './$types';
 
 interface ResepItem { nama: string; bahan: string[]; langkah: string[]; kalori?: number; protein?: number; kenapa: string; }
 
+const MODEL_CADANGAN = 'openai/gpt-oss-20b';
+const MODEL_LAMA = /^llama-3\.[13]-(8b-instant|70b-versatile)$/i;
+
+function pilihModel(): string {
+  const m = (GROQ_MODEL ?? '').trim();
+  if (!m || MODEL_LAMA.test(m)) return MODEL_CADANGAN;
+  return m;
+}
+
+async function panggilGroq(apiKey: string, model: string, prompt: string) {
+  const payload: Record<string, unknown> = {
+    model,
+    temperature: 0.7,
+    messages: [
+      { role: 'system', content: 'Kamu ahli gizi praktis. Jawab ringkas dalam Bahasa Indonesia. Output harus JSON valid saja.' },
+      { role: 'user', content: prompt }
+    ]
+  };
+  if (model.startsWith('openai/gpt-oss')) payload.reasoning_effort = 'low';
+  const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey}` },
+    body: JSON.stringify(payload)
+  });
+  const data: any = await res.json().catch(() => null);
+  return { res, data };
+}
+
 function ambilJson(teks: string): ResepItem[] | null {
   const m = teks.match(/\{[\s\S]*\}|\[[\s\S]*\]/);
   if (!m) return null;
@@ -45,19 +73,12 @@ export const POST: RequestHandler = async ({ request }) => {
   ].filter(Boolean).join('\n');
 
   try {
-    const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json', authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model: GROQ_MODEL || 'llama-3.1-8b-instant',
-        temperature: 0.7,
-        messages: [
-          { role: 'system', content: 'Kamu ahli gizi praktis. Jawab ringkas dalam Bahasa Indonesia. Output harus JSON valid saja.' },
-          { role: 'user', content: prompt }
-        ]
-      })
-    });
-    const data: any = await res.json().catch(() => null);
+    const utama = pilihModel();
+    let { res, data } = await panggilGroq(apiKey, utama, prompt);
+    const pesanError = String(data?.error?.message ?? '');
+    if (!res.ok && utama !== MODEL_CADANGAN && /does not exist|not found|decommission|invalid model/i.test(pesanError)) {
+      ({ res, data } = await panggilGroq(apiKey, MODEL_CADANGAN, prompt));
+    }
     if (!res.ok) {
       const msg = data?.error?.message || 'Groq API error.';
       return json({ ok: false, error: msg }, { status: 502 });

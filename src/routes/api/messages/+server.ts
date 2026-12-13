@@ -19,7 +19,8 @@ export const GET: RequestHandler = async ({ url }) => {
   const { data, error } = await q;
   if (error) return json({ ok: false, error: error.message }, { status: 500 });
   const messages = (data ?? []).map((m: any) => ({ id: m.id, fromRole: m.from_role, body: m.body, createdAt: m.created_at, readAt: m.read_at }));
-  return json({ ok: true, messages });
+  const keyMode = SUPABASE_SERVICE_ROLE_KEY ? 'service' : 'anon';
+  return json({ ok: true, messages, keyMode });
 };
 
 export const POST: RequestHandler = async ({ request }) => {

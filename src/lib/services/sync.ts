@@ -29,6 +29,28 @@ export async function tarikPesanDariServer(): Promise<Message[]> {
 	}
 }
 
+export interface DiagnosaServer {
+	ok: boolean;
+	keyMode?: 'service' | 'anon';
+	jumlah?: number;
+	error?: string;
+}
+
+export async function diagnosaServerPesan(): Promise<DiagnosaServer> {
+	try {
+		const r = await fetch('/api/messages');
+		const d = await r.json().catch(() => null);
+		if (!r.ok || !d?.ok) return { ok: false, error: d?.error ?? `HTTP ${r.status}` };
+		return {
+			ok: true,
+			keyMode: d.keyMode === 'anon' ? 'anon' : 'service',
+			jumlah: Array.isArray(d.messages) ? d.messages.length : 0
+		};
+	} catch {
+		return { ok: false, error: 'Tidak bisa menghubungi server.' };
+	}
+}
+
 export async function kirimPesanKeServer(
 	body: string,
 	fromRole: Message['fromRole'] = 'admin'

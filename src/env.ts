@@ -19,7 +19,7 @@ export const variables = defineEnvVars({
 	GROQ_MODEL: {
 		public: false,
 		static: false,
-		schema: (value: string | undefined) => value || 'llama-3.1-8b-instant'
+		schema: (value: string | undefined) => value || 'openai/gpt-oss-20b'
 	},
 	SUPABASE_URL: {
 		public: false,
