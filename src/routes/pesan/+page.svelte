@@ -205,9 +205,11 @@
 		class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4"
 	>
 		{#if loading}
-			<p class="py-10 text-center text-sm text-muted">Memuat pesan...</p>
+			<div class="flex min-h-[40vh] items-center justify-center">
+				<p class="text-sm text-muted">Memuat pesan...</p>
+			</div>
 		{:else if percakapan.length === 0}
-			<div class="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
+			<div class="flex min-h-[45vh] flex-col items-center justify-center gap-2 px-6 py-10 text-center">
 				<span class="flex h-14 w-14 items-center justify-center rounded-full bg-primary-soft text-2xl">
 					💛
 				</span>

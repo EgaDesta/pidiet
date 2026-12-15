@@ -67,6 +67,7 @@
 	let editIndex = $state<number | null>(null);
 	let cari = $state('');
 	let kategori = $state<'semua' | FoodCategory>('semua');
+	let terpilih = $state<Record<string, Food>>({});
 	type ModeHalaman = 'catat' | 'belanja';
 	type PeriodeBelanja = 'harian' | 'mingguan' | 'bulanan';
 	let modeHalaman = $state<ModeHalaman>('catat');
@@ -228,6 +229,7 @@
 		porsiInput = '100';
 		cari = '';
 		kategori = 'semua';
+		terpilih = {};
 		manual = { nama: '', porsi: '100', kalori: '', protein: '', karbo: '', lemak: '', serat: '' };
 	}
 
@@ -245,6 +247,37 @@
 		selected = food;
 		porsiInput = String(food.porsiDefault);
 		mode = 'food';
+	}
+
+	function toggleFood(food: Food) {
+		const next = { ...terpilih };
+		if (next[food.id]) delete next[food.id];
+		else next[food.id] = food;
+		terpilih = next;
+	}
+
+	async function tambahTerpilih() {
+		const foods = Object.values(terpilih);
+		if (foods.length === 0) {
+			showToast('Pilih minimal satu makanan.');
+			return;
+		}
+		const existing = logs.find((log) => log.waktu === activeWaktu);
+		const items = existing ? [...existing.items] : [];
+		for (const food of foods) items.push(skalaItem(food, food.porsiDefault));
+		await simpanMeal(susunLog(activeWaktu, items));
+		const logsBaru = await ambilMealHari(tanggal);
+		logs = logsBaru;
+		tutupSheet();
+		const nama = foods.length === 1 ? foods[0].nama : `${foods.length} makanan`;
+		showToast(`${nama} ditambahkan`, 'success');
+		const t = totalHari(logsBaru);
+		const sisaNow = budget - t.kalori;
+		const daftar = foods.map((f) => f.nama).join(', ');
+		void kirimAlert(
+			'meal',
+			`Update makan (${slotAktif?.label ?? activeWaktu}, ${tanggal})\n+ ${daftar}\nTotal hari ini: ${t.kalori} kcal (P ${t.protein}g K ${t.karbo}g L ${t.lemak}g)\nSisa: ${sisaNow} kcal`
+		);
 	}
 
 	function bukaManual() {
@@ -611,12 +644,26 @@
 					{#if hasil.length > 0}
 						<ul class="divide-y divide-line">
 							{#each hasil as food (food.id)}
+								{@const dipilih = !!terpilih[food.id]}
 								<li>
 									<button
 										type="button"
-										onclick={() => pilihFood(food)}
+										onclick={() => (editIndex === null ? toggleFood(food) : pilihFood(food))}
 										class="flex w-full items-center gap-3 py-3 text-left"
 									>
+										{#if editIndex === null}
+											<span
+												class={[
+													'flex h-5 w-5 shrink-0 items-center justify-center rounded-md border text-[11px] font-bold',
+													dipilih
+														? 'border-primary bg-primary text-ink'
+														: 'border-line bg-surface text-transparent'
+												].join(' ')}
+												aria-hidden="true"
+											>
+												✓
+											</span>
+										{/if}
 										<span class="flex-1">
 											<span class="block text-sm font-medium text-ink">{food.nama}</span>
 											<span class="block text-xs text-muted">
@@ -624,15 +671,25 @@
 												{food.unit} · {Math.round((food.kalori * food.porsiDefault) / 100)} kcal
 											</span>
 										</span>
-										<span
-											class="flex h-8 w-8 items-center justify-center rounded-full bg-primary-soft text-primary-strong"
-										>
-											<Plus size={16} />
-										</span>
+										{#if editIndex !== null}
+											<span
+												class="flex h-8 w-8 items-center justify-center rounded-full bg-primary-soft text-primary-strong"
+											>
+												<Plus size={16} />
+											</span>
+										{/if}
 									</button>
 								</li>
 							{/each}
 						</ul>
+						{#if editIndex === null && Object.keys(terpilih).length > 0}
+							<div class="sticky bottom-0 mt-3 border-t border-line bg-surface pt-3 pb-1">
+								<Button full onclick={tambahTerpilih}>
+									Tambah {Object.keys(terpilih).length} makanan
+								</Button>
+								<p class="mt-1.5 text-center text-[11px] text-muted">Pakai porsi default. Tap lagi untuk batal pilih.</p>
+							</div>
+						{/if}
 					{:else}
 						<p class="py-6 text-center text-sm text-muted">
 							Belum ketemu. Coba kata lain atau tambah manual.
