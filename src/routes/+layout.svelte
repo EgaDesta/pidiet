@@ -34,7 +34,7 @@
 	</script>
 </svelte:head>
 
-<div class="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-bg">
+<div class={['mx-auto flex w-full max-w-md flex-col bg-bg', isChat ? 'h-[100dvh] overflow-hidden' : 'min-h-dvh'].join(' ')}>
 	{#key page.url.pathname}
 		<main
 			class={[
